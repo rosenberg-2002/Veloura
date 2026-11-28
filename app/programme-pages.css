@@ -1775,15 +1775,18 @@ html:has(.viewer[open]) {
 }
 
 .viewer-stage {
+  --stage-pad: 24px;
   display: grid;
   place-items: center;
   min-height: 0;
-  padding: 24px 88px;
+  overflow: hidden;
+  padding: var(--stage-pad) 88px;
 }
 
 .viewer-stage img {
   max-width: 100%;
-  max-height: 100%;
+  /* The stage row has no fixed height, so % would not cap the image: size it from the window (bar is 56px). */
+  max-height: calc(100dvh - 57px - 2 * var(--stage-pad));
   object-fit: contain;
   background: center / contain no-repeat;
   user-select: none;
@@ -1819,7 +1822,8 @@ html:has(.viewer[open]) {
   }
 
   .viewer-stage {
-    padding: 12px 0;
+    --stage-pad: 12px;
+    padding: var(--stage-pad) 0;
   }
 
   /* Phones swipe; the arrows sit low and small so they never cover the middle of the image. */
