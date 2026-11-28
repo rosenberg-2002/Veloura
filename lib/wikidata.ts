@@ -51,20 +51,30 @@ function sparql(query: string, format: "json" | "tsv" = "json"): Promise<Binding
 async function fetchSparql(query: string, format: "json" | "tsv"): Promise<Binding[]> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const started = Date.now();
+  let status = 0;
   try {
     const response = await fetch(`${ENDPOINT}?query=${encodeURIComponent(query)}`, {
       headers: {
         Accept: format === "tsv" ? "text/tab-separated-values" : "application/sparql-results+json",
-        // Wikimedia asks automated clients for a descriptive User-Agent.
-        "User-Agent": "Veloura/1.0 (film reference site built on TMDB data)",
+        // Wikimedia's User-Agent policy asks for a client name plus a way to reach the operator.
+        "User-Agent": "Veloura/1.0 (https://veloura-cine.vercel.app; film reference site built on TMDB data)",
       },
       signal: controller.signal,
       // Shared across instances through the Next data cache, not just this isolate's memo.
       next: { revalidate: 86_400 },
     });
-    if (!response.ok) throw new Error(`Wikidata returned HTTP ${response.status}.`);
-    if (format === "tsv") return parseTsv(await response.text());
-    return ((await response.json()) as { results: { bindings: Binding[] } }).results.bindings;
+    status = response.status;
+    if (!response.ok) throw new Error(`Wikidata returned HTTP ${status} (retry-after ${response.headers.get("retry-after") ?? "-"}).`);
+    const rows = format === "tsv"
+      ? parseTsv(await response.text())
+      : ((await response.json()) as { results: { bindings: Binding[] } }).results.bindings;
+    console.info(`[wikidata] ${format} ${status} ${rows.length} rows in ${Date.now() - started}ms`);
+    return rows;
+  } catch (error) {
+    // Visible in Vercel runtime logs: tells a slow query apart from a block or a rate limit.
+    console.warn(`[wikidata] ${format} failed after ${Date.now() - started}ms (status ${status || "none"}): ${error instanceof Error ? error.message : error}`);
+    throw error;
   } finally {
     clearTimeout(timeout);
   }
