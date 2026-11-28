@@ -1,5 +1,6 @@
 import { AWARD_IDS } from "./awards";
 import { getLocale } from "./i18n";
+import { memoCache } from "./memo";
 
 /**
  * Awards come from Wikidata (TMDB has none). Every query is keyed by a Wikidata id we already know
@@ -40,7 +41,14 @@ function parseTsv(text: string): Binding[] {
   });
 }
 
-async function sparql(query: string, format: "json" | "tsv" = "json"): Promise<Binding[]> {
+// Awards change a few times a year; an hour keeps Wikidata's slow queries and rate limit at bay.
+const sparqlCache = memoCache<Binding[]>(40, 60 * 60_000);
+
+function sparql(query: string, format: "json" | "tsv" = "json"): Promise<Binding[]> {
+  return sparqlCache(`${format}\n${query}`, () => fetchSparql(query, format));
+}
+
+async function fetchSparql(query: string, format: "json" | "tsv"): Promise<Binding[]> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {

@@ -1,4 +1,5 @@
 import { getLocale, LOCALE_TAGS } from "./i18n";
+import { memoCache } from "./memo";
 import type { Messages } from "./messages";
 import type { MoviePageResponse, MovieSummary } from "./types";
 
@@ -115,8 +116,14 @@ export async function tmdbFetch<T>(path: string, parameters: TmdbParameters = {}
     }
   }
 
-  return request<T>(new URL(`${apiBase()}${path}?${query}`), readAccessToken, locale === "vi");
+  const url = new URL(`${apiBase()}${path}?${query}`);
+  // The URL carries path, language and every parameter, so it is a complete cache key.
+  return tmdbCache(url.href, () => request<unknown>(url, readAccessToken, locale === "vi")) as Promise<T>;
 }
+
+// Results are shared between requests: treat them as read-only (copy before sorting).
+// 60 entries: a full film record is a few hundred KB parsed, and an isolate has 128 MB.
+const tmdbCache = memoCache<unknown>(60, 10 * 60_000);
 
 export function getMoviePage(path: string, parameters: TmdbParameters = {}): Promise<MoviePageResponse> {
   return tmdbFetch<MoviePageResponse>(path, parameters);

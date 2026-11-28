@@ -322,7 +322,7 @@ export async function MovieEncyclopedia({ movie, collection }: MovieEncyclopedia
             <h2>{collection.name}</h2>
             {collection.overview && <p>{collection.overview}</p>}
             <div className="collection-parts">
-              {collection.parts.sort((a, b) => (a.release_date || "9999").localeCompare(b.release_date || "9999")).map((part) => (
+              {[...collection.parts].sort((a, b) => (a.release_date || "9999").localeCompare(b.release_date || "9999")).map((part) => (
                 <Link href={`/movie/${part.id}`} key={part.id}><span>{movieYear(part.release_date)}</span><strong>{part.title}</strong></Link>
               ))}
             </div>

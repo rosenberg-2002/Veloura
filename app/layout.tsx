@@ -29,9 +29,10 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: "Veloura", template: "%s · Veloura" },
     description: m.site.description,
     icons: {
-      icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
-      shortcut: "/favicon.svg",
-      apple: [{ url: "/favicon.svg", type: "image/svg+xml" }],
+      // ?v=2: browsers keep favicons in their own cache; a new URL makes them fetch the redesign.
+      icon: [{ url: "/favicon.svg?v=2", type: "image/svg+xml" }],
+      shortcut: "/favicon.svg?v=2",
+      apple: [{ url: "/favicon.svg?v=2", type: "image/svg+xml" }],
     },
     openGraph: { title: "Veloura", description: m.site.description, type: "website" },
   };
