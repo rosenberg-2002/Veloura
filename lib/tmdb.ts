@@ -160,3 +160,11 @@ export async function getFilmArt(ids: (string | undefined)[]): Promise<Map<strin
   const films = await Promise.all(unique.map((id) => tmdbFetch<MovieSummary>(`/movie/${id}`).catch(() => null)));
   return new Map(films.flatMap((film, index) => (film ? [[unique[index], film] as const] : [])));
 }
+
+/** Poster or portrait candidates so phones (96–190px slots) skip the w500 file. */
+export function posterSrcSet(path: string | null | undefined): string | undefined {
+  return path ? ["w185", "w342", "w500"].map((size) => `${imageUrl(path, size)} ${size.slice(1)}w`).join(", ") : undefined;
+}
+
+/** The entry block's poster: 96px beside the title on phones, about a quarter of the page on desktop. */
+export const ENTRY_POSTER_SIZES = "(max-width: 860px) 96px, 320px";

@@ -7,6 +7,7 @@ import { TitleAwards, TitleAwardsLoading } from "@/components/TitleAwards";
 import { getI18n, type Formats } from "@/lib/i18n";
 import type { Messages } from "@/lib/messages";
 import { imageUrl, movieYear, rating } from "@/lib/tmdb";
+import { excerpt } from "@/lib/text";
 import { isQid } from "@/lib/wikidata";
 import type {
   CollectionDetails,
@@ -20,7 +21,8 @@ import type {
 
 type MovieEncyclopediaProps = {
   movie: MovieDetails;
-  collection: CollectionDetails | null;
+  /** Fetched after the film; streamed in so it never holds up the rest of the page. */
+  collection: Promise<CollectionDetails | null> | null;
 };
 
 const departmentOrder = [
@@ -41,6 +43,9 @@ function uniqueCrew(crew: CrewMember[], jobs: string[]) {
   const matches = crew.filter((person) => jobs.includes(person.job));
   return Array.from(new Map(matches.map((person) => [`${person.id}-${person.job}`, person])).values());
 }
+
+// Long reviews are cut on the server (the full text is one link away); whole reviews were ~36 KB of HTML.
+const REVIEW_CHARS = 600;
 
 function PeopleLine({ label, people }: { label: string; people: CrewMember[] }) {
   if (!people.length) return null;
@@ -112,6 +117,25 @@ function ReleaseRegion({ group, m, f }: { group: ReleaseDateGroup; m: Messages; 
   );
 }
 
+async function CollectionSection({ collection: pending }: { collection: Promise<CollectionDetails | null> }) {
+  const collection = await pending;
+  if (!collection) return null;
+  return (
+    <section className="collection-section" style={collection.backdrop_path ? { backgroundImage: `url(${imageUrl(collection.backdrop_path, "w1280")})` } : undefined}>
+      <div className="collection-wash" />
+      <div>
+        <h2>{collection.name}</h2>
+        {collection.overview && <p>{collection.overview}</p>}
+        <div className="collection-parts">
+          {[...collection.parts].sort((a, b) => (a.release_date || "9999").localeCompare(b.release_date || "9999")).map((part) => (
+            <Link href={`/movie/${part.id}`} key={part.id}><span>{movieYear(part.release_date)}</span><strong>{part.title}</strong></Link>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export async function MovieEncyclopedia({ movie, collection }: MovieEncyclopediaProps) {
   const { m, f } = await getI18n();
   const cast = movie.credits?.cast ?? [];
@@ -147,9 +171,13 @@ export async function MovieEncyclopedia({ movie, collection }: MovieEncyclopedia
     return (ai < 0 ? 99 : ai) - (bi < 0 ? 99 : bi) || a.localeCompare(b);
   });
   const videos = (movie.videos?.results ?? []).filter((video) => video.site === "YouTube");
-  const backdrops = movie.images?.backdrops ?? [];
-  const posters = movie.images?.posters ?? [];
-  const logos = movie.images?.logos ?? [];
+  // Popular films carry 100+ images; every one rendered was HTML twice over (markup + RSC payload).
+  // Keep the first few dozen, which the viewer can page through, and link to TMDB for the rest.
+  const allImages = movie.images ?? { backdrops: [], posters: [], logos: [] };
+  const backdrops = allImages.backdrops.slice(0, 20);
+  const posters = allImages.posters.slice(0, 32);
+  const logos = allImages.logos.slice(0, 16);
+  const artworkTotal = allImages.backdrops.length + allImages.posters.length + allImages.logos.length;
   const reviews = movie.reviews?.results ?? [];
   const alternativeTitles = movie.alternative_titles?.titles ?? [];
   const translations = movie.translations?.translations ?? [];
@@ -316,18 +344,9 @@ export async function MovieEncyclopedia({ movie, collection }: MovieEncyclopedia
       </div>
 
       {collection && (
-        <section className="collection-section" style={collection.backdrop_path ? { backgroundImage: `url(${imageUrl(collection.backdrop_path, "w1280")})` } : undefined}>
-          <div className="collection-wash" />
-          <div>
-            <h2>{collection.name}</h2>
-            {collection.overview && <p>{collection.overview}</p>}
-            <div className="collection-parts">
-              {[...collection.parts].sort((a, b) => (a.release_date || "9999").localeCompare(b.release_date || "9999")).map((part) => (
-                <Link href={`/movie/${part.id}`} key={part.id}><span>{movieYear(part.release_date)}</span><strong>{part.title}</strong></Link>
-              ))}
-            </div>
-          </div>
-        </section>
+        <Suspense fallback={null}>
+          <CollectionSection collection={collection} />
+        </Suspense>
       )}
 
       <div className="encyclopedia-columns">
@@ -414,7 +433,7 @@ export async function MovieEncyclopedia({ movie, collection }: MovieEncyclopedia
         <section className="reference-section" id="artwork">
           <div className="reference-heading">
             <div><h2>{m.movie.artwork}</h2></div>
-            <span>{m.movie.artworkCount(backdrops.length + posters.length + logos.length)}</span>
+            <span>{m.movie.artworkCount(artworkTotal)}</span>
           </div>
           {backdrops.length > 0 && (
             <div className="gallery-block">
@@ -437,6 +456,9 @@ export async function MovieEncyclopedia({ movie, collection }: MovieEncyclopedia
               {logos.length > 12 && <details className="data-disclosure gallery-disclosure"><summary>{m.movie.more(logos.length - 12)} <span>+</span></summary><div className="logo-gallery expanded-media">{logos.slice(12).map((image) => <a href={imageUrl(image.file_path, "original") ?? "#"} target="_blank" rel="noreferrer" key={image.file_path} data-viewer="logos" data-size={`${image.width} × ${image.height}`}><img src={imageUrl(image.file_path, "w500") ?? ""} alt={movie.title} loading="lazy" /></a>)}</div></details>}
             </div>
           )}
+          {artworkTotal > backdrops.length + posters.length + logos.length && (
+            <a className="text-link" href={`https://www.themoviedb.org/movie/${movie.id}/images/posters`} target="_blank" rel="noreferrer">{m.movie.viewOnTmdb} <ExternalArrow /></a>
+          )}
         </section>
       )}
 
@@ -450,7 +472,7 @@ export async function MovieEncyclopedia({ movie, collection }: MovieEncyclopedia
             {reviews.map((review) => (
               <article className="review-card" key={review.id}>
                 <div className="review-meta"><div><strong>{review.author_details.name || review.author}</strong><span>@{review.author_details.username}</span></div>{review.author_details.rating != null && <b>{rating(review.author_details.rating)}</b>}</div>
-                <p>{review.content}</p>
+                <p>{excerpt(review.content, REVIEW_CHARS)}</p>
                 <div><time dateTime={review.created_at}>{f.date(review.created_at)}</time><a href={review.url} target="_blank" rel="noreferrer">{m.movie.originalReview} <ExternalArrow /></a></div>
               </article>
             ))}

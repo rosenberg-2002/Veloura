@@ -9,7 +9,7 @@ import { ImageViewer } from "@/components/ImageViewer";
 import { MovieEncyclopedia } from "@/components/movie/MovieEncyclopedia";
 import { StatusPanel } from "@/components/StatusPanel";
 import { getI18n, getLocale } from "@/lib/i18n";
-import { formatRuntime, imageUrl, movieYear, rating, TmdbError, tmdbFetch } from "@/lib/tmdb";
+import { ENTRY_POSTER_SIZES, formatRuntime, imageUrl, posterSrcSet, movieYear, rating, TmdbError, tmdbFetch } from "@/lib/tmdb";
 import type { CollectionDetails, MovieDetails, WatchProvider } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -80,7 +80,7 @@ export default async function MoviePage({ params }: MoviePageProps) {
   }
 
   const collection = movie.belongs_to_collection
-    ? await getCollection(movie.belongs_to_collection.id).catch(() => null)
+    ? getCollection(movie.belongs_to_collection.id).catch(() => null)
     : null;
   const english = englishFallback(movie);
   const overview = movie.overview || english?.overview || "";
@@ -181,7 +181,7 @@ export default async function MoviePage({ params }: MoviePageProps) {
             {poster
               ? (
                 <a className="entry-poster-link" href={imageUrl(movie.poster_path, "original") ?? poster} data-viewer="posters" target="_blank" rel="noreferrer">
-                  <img className="entry-poster" src={poster} alt={movie.title} width={500} height={750} />
+                  <img className="entry-poster" src={poster} srcSet={posterSrcSet(movie.poster_path)} sizes={ENTRY_POSTER_SIZES} alt={movie.title} width={500} height={750} fetchPriority="high" />
                 </a>
               )
               : <div className="entry-poster entry-poster-empty"><span>{movie.title}</span></div>}

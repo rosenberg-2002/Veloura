@@ -8,7 +8,7 @@ import { ProgrammeIndex } from "@/components/movie/ProgrammeIndex";
 import { StatusPanel } from "@/components/StatusPanel";
 import { getI18n } from "@/lib/i18n";
 import type { Messages } from "@/lib/messages";
-import { imageUrl, movieYear, rating, tmdbFetch } from "@/lib/tmdb";
+import { ENTRY_POSTER_SIZES, imageUrl, movieYear, posterSrcSet, rating, tmdbFetch } from "@/lib/tmdb";
 import type { PersonDetails, PersonMovieCastCredit, PersonMovieCrewCredit } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -173,7 +173,7 @@ export default async function PersonPage({ params }: PersonPageProps) {
           </div>
           <aside className="entry-side">
             {portrait
-              ? <a className="entry-poster-link" href={imageUrl(person.profile_path, "original") ?? portrait} data-viewer="profiles" target="_blank" rel="noreferrer"><img className="entry-poster" alt={person.name} src={portrait} width={500} height={750} /></a>
+              ? <a className="entry-poster-link" href={imageUrl(person.profile_path, "original") ?? portrait} data-viewer="profiles" target="_blank" rel="noreferrer"><img className="entry-poster" alt={person.name} src={portrait} srcSet={posterSrcSet(person.profile_path)} sizes={ENTRY_POSTER_SIZES} width={500} height={750} fetchPriority="high" /></a>
               : <div className="entry-poster entry-poster-empty"><span>{person.name}</span></div>}
             <dl className="entry-score">
               <div><dt>{m.movie.popularity}</dt><dd>{f.decimal(person.popularity)}</dd></div>

@@ -1,10 +1,11 @@
 import Link from "next/link";
+import { HERO_IMAGE_SIZES } from "@/components/AwardsHero";
 import { ClampText } from "@/components/ClampText";
 import { MovieRail } from "@/components/MovieRail";
 import { StatusPanel } from "@/components/StatusPanel";
 import { getI18n } from "@/lib/i18n";
 import { getMoviePage, imageUrl, movieGenres, movieYear, rating, tmdbFetch } from "@/lib/tmdb";
-import type { MovieDetails } from "@/lib/types";
+import type { MovieDetails, MoviePageResponse } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -12,27 +13,33 @@ type Videos = NonNullable<MovieDetails["videos"]>;
 
 export default async function HomePage() {
   const { locale, m, f } = await getI18n();
-  const pages = await Promise.all([
-    getMoviePage("/trending/movie/week"),
+  const leadOf = (list: MoviePageResponse) => list.results.find((movie) => movie.backdrop_path) ?? list.results[0];
+  const trendingRequest = getMoviePage("/trending/movie/week");
+  // The trailer only needs the lead film, so fetch it as soon as trending arrives, alongside the other lists.
+  // A missing trailer just hides the button.
+  const videosRequest = trendingRequest
+    .then((list) => { const film = leadOf(list); return film ? tmdbFetch<Videos>(`/movie/${film.id}/videos`, { include_video_language: `${locale},en,null` }) : null; })
+    .catch(() => null);
+  const pagesRequest = Promise.all([
+    trendingRequest,
     getMoviePage("/movie/upcoming", { region: "US" }),
     getMoviePage("/movie/popular"),
     getMoviePage("/movie/top_rated"),
     getMoviePage("/movie/now_playing", { region: "US" }),
   ]).catch(() => null);
+  const [pages, videos] = await Promise.all([pagesRequest, videosRequest]);
 
   if (!pages) {
     return <main className="page-shell"><StatusPanel title={m.home.unreachable.title} message={m.home.unreachable.message} /></main>;
   }
 
   const [trending, upcoming, popular, topRated, nowPlaying] = pages;
-  const lead = trending.results.find((movie) => movie.backdrop_path) ?? trending.results[0];
+  const lead = leadOf(trending);
 
   if (!lead) {
     return <main className="page-shell"><StatusPanel title={m.home.empty.title} message={m.home.empty.message} /></main>;
   }
 
-  // One small request for the lead film's trailer; a missing trailer just hides the button.
-  const videos = await tmdbFetch<Videos>(`/movie/${lead.id}/videos`, { include_video_language: `${locale},en,null` }).catch(() => null);
   const trailer = videos?.results.find((video) => video.site === "YouTube" && video.type === "Trailer");
   // Let the browser pick a backdrop that matches the screen; w1280 alone pixelates on wide displays.
   const backdropSet = lead.backdrop_path
@@ -54,7 +61,7 @@ export default async function HomePage() {
             className="hero-feature-image"
             src={imageUrl(lead.backdrop_path, "w1280") ?? undefined}
             srcSet={backdropSet}
-            sizes="100vw"
+            sizes={HERO_IMAGE_SIZES}
             alt=""
             fetchPriority="high"
           />

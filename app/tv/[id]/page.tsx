@@ -12,7 +12,7 @@ import { StatusPanel } from "@/components/StatusPanel";
 import { TitleAwards, TitleAwardsLoading } from "@/components/TitleAwards";
 import { isFilmCountry } from "@/lib/countries";
 import { getI18n, getLocale } from "@/lib/i18n";
-import { imageUrl, movieYear, rating, TmdbError, tmdbFetch } from "@/lib/tmdb";
+import { ENTRY_POSTER_SIZES, imageUrl, movieYear, posterSrcSet, rating, TmdbError, tmdbFetch } from "@/lib/tmdb";
 import type { ImageAsset, TvDetails } from "@/lib/types";
 import { isQid } from "@/lib/wikidata";
 
@@ -161,7 +161,7 @@ export default async function TvShowPage({ params }: TvPageProps) {
             {poster
               ? (
                 <a className="entry-poster-link" href={imageUrl(show.poster_path, "original") ?? poster} data-viewer="posters" target="_blank" rel="noreferrer">
-                  <img className="entry-poster" src={poster} alt={show.name} width={500} height={750} />
+                  <img className="entry-poster" src={poster} srcSet={posterSrcSet(show.poster_path)} sizes={ENTRY_POSTER_SIZES} alt={show.name} width={500} height={750} fetchPriority="high" />
                 </a>
               )
               : <div className="entry-poster entry-poster-empty"><span>{show.name}</span></div>}

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getI18n } from "@/lib/i18n";
-import { imageUrl, movieGenres, movieYear, rating } from "@/lib/tmdb";
+import { imageUrl, movieGenres, movieYear, posterSrcSet, rating } from "@/lib/tmdb";
 import type { MovieSummary, TvSummary } from "@/lib/types";
 
 /** TV listings reuse the film card; this maps a show onto the fields the card reads. */
@@ -27,7 +27,7 @@ export async function MovieCard({ movie, kind = "movie", priority = false, showD
       <Link href={`/${kind}/${movie.id}`}>
         <div className="film-card-poster">
           {poster
-            ? <img src={poster} alt="" width={342} height={513} loading={priority ? "eager" : "lazy"} />
+            ? <img src={poster} srcSet={posterSrcSet(movie.poster_path)} sizes="(max-width: 560px) 46vw, 190px" alt="" width={342} height={513} loading={priority ? "eager" : "lazy"} />
             : <span>{movie.title}</span>}
         </div>
         <h3>{movie.title}</h3>

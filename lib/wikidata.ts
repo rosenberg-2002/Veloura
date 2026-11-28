@@ -59,6 +59,8 @@ async function fetchSparql(query: string, format: "json" | "tsv"): Promise<Bindi
         "User-Agent": "Veloura/1.0 (film reference site built on TMDB data)",
       },
       signal: controller.signal,
+      // Shared across instances through the Next data cache, not just this isolate's memo.
+      next: { revalidate: 86_400 },
     });
     if (!response.ok) throw new Error(`Wikidata returned HTTP ${response.status}.`);
     if (format === "tsv") return parseTsv(await response.text());

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Archivo, Source_Serif_4 } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Footer } from "@/components/Footer";
@@ -8,6 +9,11 @@ import "./globals.css";
 import "./theme.css";
 import "./programme.css";
 import "./programme-pages.css";
+
+// Self-hosted at build time: no render-blocking Google Fonts request, and size-matched fallbacks limit layout shift.
+// Only latin is preloaded; Vietnamese glyphs load on demand through unicode-range.
+const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo", display: "swap" });
+const sourceSerif = Source_Serif_4({ subsets: ["latin"], axes: ["opsz"], variable: "--font-source-serif", display: "swap" });
 
 const themeScript = `
   (() => {
@@ -43,12 +49,11 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const { locale } = await getI18n();
   return (
-    <html lang={locale} suppressHydrationWarning>
+    <html lang={locale} className={`${archivo.variable} ${sourceSerif.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..100,400..900&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400&display=swap" />
+        {/* Every poster, still and backdrop comes from TMDB: open the connection while the server renders. */}
+        <link rel="preconnect" href="https://image.tmdb.org" />
       </head>
       <body>
         <Header />

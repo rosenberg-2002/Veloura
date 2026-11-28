@@ -1184,7 +1184,8 @@
 
 /* Loading skeleton in the shape of the entry block */
 .loading-page {
-  min-height: 70vh;
+  /* At least a screen tall, so the footer starts below the fold and does not jump when content lands. */
+  min-height: 100vh;
   padding-bottom: 96px;
 }
 
@@ -1484,6 +1485,11 @@
 
   .entry-main,
   .entry-side {
+    display: contents;
+  }
+
+  /* The lightbox link wraps the poster; let the image itself be the grid item. */
+  .entry-grid .entry-poster-link {
     display: contents;
   }
 

@@ -64,6 +64,15 @@ export default async function CompanyPage({ params, searchParams }: CompanyPageP
   const sort = sortValues.includes(sortValue) ? sortValue : "popularity.desc";
   const page = parsePageParam(query.page);
 
+  // The film list only needs the id from the URL, so it runs alongside the company lookup.
+  const moviesRequest = getMoviePage("/discover/movie", {
+    with_companies: id,
+    sort_by: sort,
+    page,
+    include_adult: false,
+    "vote_count.gte": sort === "vote_average.desc" ? 50 : undefined,
+  }).catch(() => null);
+
   let company: CompanyDetails;
   try {
     company = await getCompany(id);
@@ -74,13 +83,7 @@ export default async function CompanyPage({ params, searchParams }: CompanyPageP
     return <main className="page-shell"><StatusPanel title={m.company.error.title} message={m.company.error.message} /></main>;
   }
 
-  const movies = await getMoviePage("/discover/movie", {
-    with_companies: company.id,
-    sort_by: sort,
-    page,
-    include_adult: false,
-    "vote_count.gte": sort === "vote_average.desc" ? 50 : undefined,
-  }).catch(() => null);
+  const movies = await moviesRequest;
 
   const logo = imageUrl(company.logo_path, "w300");
   const totalPages = Math.min(movies?.total_pages ?? 0, 500);

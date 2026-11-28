@@ -90,3 +90,14 @@ Chi phí mới cần biết:
 - Chặn bot AI chuyển sang `proxy.ts` (quy ước Next 16, trước đây là middleware).
 - `fetch(..., { next: { revalidate } })` trong `lib/tmdb.ts` giờ thật sự dùng Data Cache của Vercel, cộng thêm bộ nhớ đệm `lib/memo.ts`.
 - Biến môi trường đặt trong Vercel → Settings → Environment Variables (cùng tên như `.dev.vars`).
+
+## Vercel tối ưu (đo lab, Lighthouse 13, 13 trang)
+
+- Function đặt ở `hkg1` (`vercel.json`), gần người dùng Việt Nam hơn `iad1`.
+- Font tự host bằng `next/font`, không còn CSS chặn hiển thị từ Google Fonts; chỉ tải sẵn latin, không khai báo kiểu nghiêng (không dùng, mà next/font sẽ tải sẵn).
+- Skeleton tải trang cao ít nhất 100vh: CLS desktop từ ~0,2 về 0.
+- Hero: `sizes` coi khung là 1280px tới 1599px, máy 1x không tải ảnh original 1,6 MB.
+- Trang phim: tối đa 20 backdrop / 32 poster / 16 logo, review cắt 600 ký tự, collection stream sau.
+- Wikidata dùng Data Cache (`revalidate` 1 ngày); trang chủ, trang hãng phim chạy request song song.
+- Không đặt `fetchPriority="high"` cho nhiều thẻ phim cùng lúc: đo thấy LCP mobile chậm hơn vì tranh băng thông.
+- Kết quả: điểm desktop trung bình 88,8 → 99,8; mobile 88,8 → 92,2.
