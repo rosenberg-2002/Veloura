@@ -16,20 +16,22 @@ function applyTheme(theme: Theme) {
   }
 }
 
-export function ThemeToggle() {
+export function ThemeToggle({ labels }: { labels: { toDark: string; toLight: string } }) {
   const [theme, setTheme] = useState<Theme | null>(null);
 
   useEffect(() => {
     setTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark");
   }, []);
 
+  const label = theme === "light" ? labels.toDark : labels.toLight;
+
   return (
     <button
       className="theme-toggle"
       type="button"
-      aria-label={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
+      aria-label={label}
       aria-pressed={theme === "light"}
-      title={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
+      title={label}
       onClick={() => {
         const nextTheme: Theme = document.documentElement.dataset.theme === "light" ? "dark" : "light";
         applyTheme(nextTheme);

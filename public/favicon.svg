@@ -1,12 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <circle cx="32" cy="32" r="29" fill="#0b0b0c" stroke="#f0ede5" stroke-width="2"/>
-  <text
-    x="32"
-    y="43"
-    fill="#f0ede5"
-    font-family="Iowan Old Style, Baskerville, Times New Roman, serif"
-    font-size="34"
-    font-style="italic"
-    text-anchor="middle"
-  >V</text>
+  <title>Veloura</title>
+  <!-- Programme blue field, square corners; the V is drawn, so it does not depend on an installed font. -->
+  <rect width="64" height="64" fill="#2645d9"/>
+  <path d="M15 11h11.5L32 39.5 37.5 11H49L38.5 53h-13z" fill="#ffffff"/>
 </svg>

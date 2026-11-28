@@ -1,62 +1,107 @@
 import Link from "next/link";
+import { ClampText } from "@/components/ClampText";
 import { MovieRail } from "@/components/MovieRail";
 import { StatusPanel } from "@/components/StatusPanel";
-import { getMoviePage, imageUrl, movieGenres, movieYear, rating } from "@/lib/tmdb";
+import { getI18n } from "@/lib/i18n";
+import { getMoviePage, imageUrl, movieGenres, movieYear, rating, tmdbFetch } from "@/lib/tmdb";
+import type { MovieDetails } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
+type Videos = NonNullable<MovieDetails["videos"]>;
+
 export default async function HomePage() {
+  const { locale, m, f } = await getI18n();
   const pages = await Promise.all([
     getMoviePage("/trending/movie/week"),
+    getMoviePage("/movie/upcoming", { region: "US" }),
     getMoviePage("/movie/popular"),
     getMoviePage("/movie/top_rated"),
     getMoviePage("/movie/now_playing", { region: "US" }),
   ]).catch(() => null);
 
   if (!pages) {
-    return <main className="page-shell"><StatusPanel title="We couldn’t reach the movies" message="Check the TMDB key or your internet connection, then refresh this page." /></main>;
+    return <main className="page-shell"><StatusPanel title={m.home.unreachable.title} message={m.home.unreachable.message} /></main>;
   }
 
-  const [trending, popular, topRated, nowPlaying] = pages;
-  const hero = trending.results.find((movie) => movie.backdrop_path) ?? trending.results[0];
+  const [trending, upcoming, popular, topRated, nowPlaying] = pages;
+  const lead = trending.results.find((movie) => movie.backdrop_path) ?? trending.results[0];
 
-  if (!hero) {
-    return <main className="page-shell"><StatusPanel title="No films found" message="TMDB did not return any films. Please try again in a moment." /></main>;
+  if (!lead) {
+    return <main className="page-shell"><StatusPanel title={m.home.empty.title} message={m.home.empty.message} /></main>;
   }
 
-  const backdrop = imageUrl(hero.backdrop_path, "original");
-  const genres = movieGenres(hero.genre_ids, 3);
+  // One small request for the lead film's trailer; a missing trailer just hides the button.
+  const videos = await tmdbFetch<Videos>(`/movie/${lead.id}/videos`, { include_video_language: `${locale},en,null` }).catch(() => null);
+  const trailer = videos?.results.find((video) => video.site === "YouTube" && video.type === "Trailer");
+  // Let the browser pick a backdrop that matches the screen; w1280 alone pixelates on wide displays.
+  const backdropSet = lead.backdrop_path
+    ? `${imageUrl(lead.backdrop_path, "w780")} 780w, ${imageUrl(lead.backdrop_path, "w1280")} 1280w, ${imageUrl(lead.backdrop_path, "original")} 2560w`
+    : null;
+  const genres = movieGenres(lead.genre_ids, m.genreNames, 3);
+  const titleSize = lead.title.length > 40 ? "entry-title is-xlong" : lead.title.length > 18 ? "entry-title is-long" : "entry-title";
+  const alsoTrending = trending.results.filter((movie) => movie.id !== lead.id).slice(0, 4);
+  const today = new Date().toISOString().slice(0, 10);
+  const comingSoon = upcoming.results
+    .filter((movie) => movie.release_date && movie.release_date >= today)
+    .sort((left, right) => (left.release_date ?? "").localeCompare(right.release_date ?? ""));
 
   return (
-    <main>
-      <section className="hero" style={backdrop ? { backgroundImage: `url(${backdrop})` } : undefined}>
-        <div className="hero-wash" />
-        <div className="hero-grain" />
-        <div className="hero-content">
-          <p className="eyebrow light">Veloura premiere</p>
-          <h1>{hero.title}</h1>
-          <div className="hero-meta">
-            <span className="hero-rating"><span aria-hidden="true">★</span> {rating(hero.vote_average)}</span>
-            <span>{movieYear(hero.release_date)}</span>
-            {genres.map((genre) => <span key={genre}>{genre}</span>)}
+    <main className="movie-detail">
+      <section className="hero-feature">
+        {backdropSet && (
+          <img
+            className="hero-feature-image"
+            src={imageUrl(lead.backdrop_path, "w1280") ?? undefined}
+            srcSet={backdropSet}
+            sizes="100vw"
+            alt=""
+            fetchPriority="high"
+          />
+        )}
+        <div className="hero-feature-inner content-shell">
+          <div className="entry-running">
+            <span>{m.home.running} · {m.home.number(1)}</span>
+            {lead.release_date && <span>{m.home.releases} <time dateTime={lead.release_date}>{f.date(lead.release_date)}</time></span>}
           </div>
-          <p className="hero-overview">{hero.overview || "A story waiting to be discovered."}</p>
-          <div className="hero-actions">
-            <Link className="button button-primary" href={`/movie/${hero.id}`}><span className="play-mini" aria-hidden="true" /> Explore film</Link>
-            <Link className="button button-ghost" href="/discover">Browse collection</Link>
+          <div className="hero-feature-grid">
+            <div>
+              <h1 className={titleSize}>{lead.title}</h1>
+              <p className="entry-data">
+                <span>{movieYear(lead.release_date)}</span>
+                {genres.map((genre) => <span key={genre}>{genre}</span>)}
+                <span><span className="entry-data-label">{m.common.score}</span> {rating(lead.vote_average)}</span>
+              </p>
+              <ClampText className="entry-synopsis" text={lead.overview || m.home.fallbackOverview} labels={{ more: m.common.more, less: m.common.less }} />
+              <div className="entry-actions">
+                {trailer && <a className="button button-primary" href={`https://www.youtube.com/watch?v=${trailer.key}`} target="_blank" rel="noreferrer">{m.movie.trailer}</a>}
+                <Link className={trailer ? "button button-ghost" : "button button-primary"} href={`/movie/${lead.id}`}>{m.home.explore}</Link>
+              </div>
+            </div>
+            {alsoTrending.length > 0 && (
+              <aside className="hero-feature-list" aria-labelledby="also-trending">
+                <h2 id="also-trending">{m.home.alsoTrending}</h2>
+                <ol>
+                  {alsoTrending.map((movie, index) => (
+                    <li key={movie.id}>
+                      <span>{index + 2}</span>
+                      <Link href={`/movie/${movie.id}`}>{movie.title}</Link>
+                      <small>{movieYear(movie.release_date)}</small>
+                    </li>
+                  ))}
+                </ol>
+              </aside>
+            )}
           </div>
         </div>
-        <div className="hero-index" aria-hidden="true">
-          <span>01</span><i /><span>{String(Math.min(trending.results.length, 20)).padStart(2, "0")}</span>
-        </div>
-        <p className="hero-caption">This week’s most watched story</p>
       </section>
 
-      <div className="content-shell home-content">
-        <MovieRail eyebrow="Now in focus" title="Trending this week" movies={trending.results.slice(1)} href="/discover?sort=popularity.desc" />
-        <MovieRail eyebrow="Audience favorites" title="Popular right now" movies={popular.results} href="/discover?sort=popularity.desc" />
-        <MovieRail eyebrow="The essential shelf" title="All-time acclaimed" movies={topRated.results} href="/discover?sort=vote_average.desc" />
-        <MovieRail eyebrow="Fresh on the big screen" title="Now playing" movies={nowPlaying.results} href="/discover?sort=primary_release_date.desc" />
+      <div className="content-shell rails">
+        <MovieRail title={m.home.comingSoon} movies={comingSoon} href="/discover?sort=primary_release_date.desc" showDate />
+        <MovieRail title={m.home.rails.trending} movies={trending.results.filter((movie) => movie.id !== lead.id)} href="/discover?sort=popularity.desc" />
+        <MovieRail title={m.home.rails.nowPlaying} movies={nowPlaying.results} href="/discover?sort=primary_release_date.desc" />
+        <MovieRail title={m.home.rails.popular} movies={popular.results} href="/discover?sort=popularity.desc" />
+        <MovieRail title={m.home.rails.topRated} movies={topRated.results} href="/discover?sort=vote_average.desc" />
       </div>
     </main>
   );

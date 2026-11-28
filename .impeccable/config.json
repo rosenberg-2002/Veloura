@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "roboto",
+        "files": [
+          ".impeccable/mocks/decision/canon.html"
+        ],
+        "createdAt": "2026-11-28T15:33:44.270Z",
+        "reason": "Claude: canon card deliberately mimics the category-standard look for comparison; throwaway decision sketch"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "roboto",
+        "files": [
+          ".impeccable/mocks/decision/canon.html"
+        ],
+        "createdAt": "2026-11-28T16:20:06.994Z",
+        "reason": "Claude: canon card is a throwaway decision sketch that deliberately mimics the category-standard look; not shipped UI"
+      }
+    ]
+  }
+}

@@ -1,9 +1,10 @@
 import Link from "next/link";
+import { PageHead } from "@/components/PageHead";
 import { PeopleSearchField } from "@/components/PeopleSearchField";
+import { getI18n } from "@/lib/i18n";
 import { firstSearchParam, type SearchParam } from "@/lib/search-params";
 import { imageUrl, movieYear, tmdbFetch } from "@/lib/tmdb";
 import type { MovieSummary } from "@/lib/types";
-import styles from "@/app/catalog.module.css";
 
 export const dynamic = "force-dynamic";
 
@@ -30,17 +31,8 @@ type PeoplePageProps = {
   searchParams: Promise<{ q?: SearchParam; role?: SearchParam; sort?: SearchParam }>;
 };
 
-const roles = [
-  { value: "all", label: "Actors & actresses" },
-  { value: "actresses", label: "Actresses" },
-  { value: "actors", label: "Actors" },
-] as const;
-
-const sorts = [
-  { value: "popularity", label: "Most famous" },
-  { value: "name", label: "Name A–Z" },
-  { value: "movies", label: "Most known-for movies" },
-] as const;
+const roleValues = ["all", "actresses", "actors"];
+const sortValues = ["popularity", "name", "movies"];
 
 function isKnownMovie(item: KnownForMovie | { media_type: string }): item is KnownForMovie {
   return item.media_type === "movie" && "title" in item;
@@ -51,25 +43,20 @@ function personMovies(person: PopularPerson) {
 }
 
 export default async function PeoplePage({ searchParams }: PeoplePageProps) {
+  const { locale, m, f } = await getI18n();
   const query = await searchParams;
   const searchTerm = firstSearchParam(query.q).trim().slice(0, 80);
   const roleValue = firstSearchParam(query.role);
   const sortValue = firstSearchParam(query.sort);
-  const role = roles.some((item) => item.value === roleValue) ? roleValue : "all";
-  const sort = sorts.some((item) => item.value === sortValue) ? sortValue : "popularity";
+  const role = roleValues.includes(roleValue) ? roleValue : "all";
+  const sort = sortValues.includes(sortValue) ? sortValue : "popularity";
 
   let responses: PopularPeopleResponse[] = [];
   let hasLoadError = false;
 
   try {
     if (searchTerm.length >= 2) {
-      responses = [
-        await tmdbFetch<PopularPeopleResponse>("/search/person", {
-          query: searchTerm,
-          page: 1,
-          include_adult: false,
-        }),
-      ];
+      responses = [await tmdbFetch<PopularPeopleResponse>("/search/person", { query: searchTerm, page: 1, include_adult: false })];
     } else {
       const popularResults = await Promise.allSettled(
         [1, 2, 3].map((page) => tmdbFetch<PopularPeopleResponse>("/person/popular", { page })),
@@ -96,94 +83,71 @@ export default async function PeoplePage({ searchParams }: PeoplePageProps) {
   if (role === "actors") people = people.filter((person) => person.gender === 2);
 
   people.sort((left, right) => {
-    if (sort === "name") return left.name.localeCompare(right.name);
+    if (sort === "name") return left.name.localeCompare(right.name, locale);
     if (sort === "movies") return personMovies(right).length - personMovies(left).length || right.popularity - left.popularity;
     return right.popularity - left.popularity;
   });
 
   people = people.slice(0, 30);
-  const roleLabel = roles.find((item) => item.value === role)?.label ?? roles[0].label;
-  const sortLabel = sorts.find((item) => item.value === sort)?.label ?? sorts[0].label;
+  const roleLabel = m.people.roles[role];
 
   return (
-    <main className={styles.page}>
-        <section className={styles.hero}>
-          <div className={styles.heroCopy}>
-            <p className={styles.kicker}>Faces of cinema</p>
-            <h1>Artists we follow anywhere.</h1>
-            <p className={styles.heroDescription}>
-              Meet today’s most-watched performers and move directly into the films that made their work essential.
-            </p>
-          </div>
-        </section>
+    <main className="listing-page">
+      <PageHead running={m.people.running} meta={m.people.count(people.length)} title={m.people.title} intro={m.people.intro}>
+        <form action="/people" className="filters">
+          <PeopleSearchField defaultValue={searchTerm} labels={{ label: m.people.searchLabel, placeholder: m.people.placeholder, hint: m.people.hint }} />
+          <label>
+            <span>{m.people.show}</span>
+            <select defaultValue={role} name="role">
+              {roleValues.map((value) => <option key={value} value={value}>{m.people.roles[value]}</option>)}
+            </select>
+          </label>
+          <label>
+            <span>{m.people.sortBy}</span>
+            <select defaultValue={sort} name="sort">
+              {sortValues.map((value) => <option key={value} value={value}>{m.people.sorts[value]}</option>)}
+            </select>
+          </label>
+          <button className="button button-primary" type="submit">{m.people.apply}</button>
+        </form>
+      </PageHead>
 
-        <div className={styles.shell}>
-          <form action="/people" className={styles.filters}>
-            <PeopleSearchField defaultValue={searchTerm} />
-            <label>
-              <span>Show</span>
-              <select defaultValue={role} name="role">
-                {roles.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-              </select>
-            </label>
-            <label>
-              <span>Sort by</span>
-              <select defaultValue={sort} name="sort">
-                {sorts.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-              </select>
-            </label>
-            <button className={styles.filterButton} type="submit">Apply filters</button>
-          </form>
+      <div className="content-shell">
+        <p className="listing-note">
+          <span>{searchTerm ? m.people.matching(roleLabel, searchTerm) : roleLabel}</span>
+          <span>{m.people.sorts[sort]}</span>
+        </p>
 
-          <div className={styles.peopleSummary}>
-            <span>{searchTerm ? `${roleLabel} matching “${searchTerm}”` : roleLabel}</span>
-            <span>{sortLabel} · {people.length} people</span>
-          </div>
-
-          {people.length ? (
-            <section className={styles.peopleGrid} aria-label="Popular actors and actresses">
-              {people.map((person) => {
-                const portrait = imageUrl(person.profile_path, "w342");
-                const movies = personMovies(person).slice(0, 3);
-                return (
-                  <article className={styles.personCard} key={person.id}>
-                    <Link className={styles.personHeading} href={`/person/${person.id}`}>
-                      <div className={styles.portrait}>
-                        {portrait ? <img alt={`${person.name} portrait`} loading="lazy" src={portrait} /> : <span>{person.name.charAt(0)}</span>}
-                      </div>
-                      <div>
-                        <h2>{person.name}</h2>
-                        <p>{person.known_for_department} · Popularity {Math.round(person.popularity)}</p>
-                      </div>
-                    </Link>
-                    <div className={styles.knownFor} aria-label={`${person.name} known for`}>
-                      {movies.map((movie) => {
-                        const poster = imageUrl(movie.poster_path, "w342");
-                        return (
-                          <Link href={`/movie/${movie.id}`} key={movie.id}>
-                            <div className={styles.knownPoster}>
-                              {poster ? <img alt={`${movie.title} poster`} loading="lazy" src={poster} /> : <span>{movie.title}</span>}
-                            </div>
-                            <h3>{movie.title}</h3>
-                            <p>{movieYear(movie.release_date)}</p>
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  </article>
-                );
-              })}
-            </section>
-          ) : (
-            <p className={styles.noPeople}>
-              {hasLoadError
-                ? "TMDB is temporarily unavailable. You can adjust the search or try again shortly."
-                : searchTerm
-                  ? `No performers match “${searchTerm}”.`
-                  : "No performers match this selection yet."}
-            </p>
-          )}
-        </div>
+        {people.length ? (
+          <ol className="person-list" aria-label={m.people.results}>
+            {people.map((person) => {
+              const portrait = imageUrl(person.profile_path, "w185");
+              const movies = personMovies(person).slice(0, 3);
+              return (
+                <li className="person-row" key={person.id}>
+                  <Link className="person-row-photo" href={`/person/${person.id}`} tabIndex={-1} aria-hidden="true">
+                    {portrait ? <img alt="" loading="lazy" src={portrait} width={185} height={278} /> : <span>{person.name.charAt(0)}</span>}
+                  </Link>
+                  <div>
+                    <h2><Link href={`/person/${person.id}`}>{person.name}</Link></h2>
+                    <p className="person-row-meta">{m.departments[person.known_for_department] ?? person.known_for_department} · {m.people.popularity(f.decimal(person.popularity))}</p>
+                    <p className="person-row-known">
+                      <span>{m.people.knownFor}</span>
+                      {movies.map((movie, index) => (
+                        <span key={movie.id}>{index > 0 && " · "}<Link href={`/movie/${movie.id}`}>{movie.title}</Link> <small>{movieYear(movie.release_date)}</small></span>
+                      ))}
+                    </p>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        ) : (
+          <p className="listing-empty">
+            {hasLoadError ? m.people.loadError : searchTerm ? m.people.noMatch(searchTerm) : m.people.none}
+          </p>
+        )}
+      </div>
     </main>
   );
 }

@@ -1,40 +1,44 @@
 import Link from "next/link";
+import { getI18n } from "@/lib/i18n";
 import { imageUrl, movieGenres, movieYear, rating } from "@/lib/tmdb";
-import type { MovieSummary } from "@/lib/types";
+import type { MovieSummary, TvSummary } from "@/lib/types";
+
+/** TV listings reuse the film card; this maps a show onto the fields the card reads. */
+export function tvAsCard(show: TvSummary): MovieSummary {
+  return { ...show, title: show.name, release_date: show.first_air_date };
+}
 
 type MovieCardProps = {
   movie: MovieSummary;
+  kind?: "movie" | "tv";
   priority?: boolean;
+  /** Show the full release date instead of the year (upcoming films). */
+  showDate?: boolean;
 };
 
-export function MovieCard({ movie, priority = false }: MovieCardProps) {
-  const poster = imageUrl(movie.poster_path, "w500");
-  const genres = movieGenres(movie.genre_ids);
+/** A programme listing: poster, title, then year (or date), genres and score in one tabular line. */
+export async function MovieCard({ movie, kind = "movie", priority = false, showDate = false }: MovieCardProps) {
+  const { m, f } = await getI18n();
+  const poster = imageUrl(movie.poster_path, "w342");
+  const genres = movieGenres(movie.genre_ids, kind === "tv" ? { ...m.genreNames, ...m.tv.genreNames } : m.genreNames);
 
   return (
-    <article className="movie-card">
-      <Link href={`/movie/${movie.id}`} aria-label={`View ${movie.title}`}>
-        <div className="poster-wrap">
-          {poster ? (
-            <img
-              src={poster}
-              alt={`${movie.title} poster`}
-              loading={priority ? "eager" : "lazy"}
-            />
-          ) : (
-            <div className="poster-placeholder"><span>{movie.title}</span></div>
-          )}
-          <div className="poster-sheen" />
-          <span className="card-rating"><span aria-hidden="true">★</span> {rating(movie.vote_average)}</span>
-          <span className="card-play" aria-hidden="true"><i /></span>
+    <article className="film-card">
+      <Link href={`/${kind}/${movie.id}`}>
+        <div className="film-card-poster">
+          {poster
+            ? <img src={poster} alt="" width={342} height={513} loading={priority ? "eager" : "lazy"} />
+            : <span>{movie.title}</span>}
         </div>
-        <div className="card-copy">
-          <h3>{movie.title}</h3>
-          <p>
-            <span>{movieYear(movie.release_date)}</span>
-            {genres.length > 0 && <><i>•</i><span>{genres.join(", ")}</span></>}
-          </p>
-        </div>
+        <h3>{movie.title}</h3>
+        {showDate && movie.release_date
+          ? <p className="film-card-date"><time dateTime={movie.release_date}>{f.date(movie.release_date)}</time></p>
+          : null}
+        <p>
+          {!showDate && <span>{movieYear(movie.release_date)}</span>}
+          {genres.length > 0 && <span>{genres.join(", ")}</span>}
+          {!showDate && <b>{rating(movie.vote_average)}</b>}
+        </p>
       </Link>
     </article>
   );

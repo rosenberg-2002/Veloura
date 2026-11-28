@@ -4,7 +4,6 @@ import handler from "vinext/server/app-router-entry";
 
 interface Env {
   ASSETS: Fetcher;
-  DB: D1Database;
   IMAGES: {
     input(stream: ReadableStream): {
       transform(options: Record<string, unknown>): {
@@ -25,8 +24,16 @@ interface ExecutionContext {
 // dangerouslyAllowSVG: true in next.config.js and uncomment below:
 // const imageConfig: ImageConfig = { dangerouslyAllowSVG: true };
 
+// AI training crawlers render full pages and blow the free-plan 10 ms CPU budget.
+const AI_CRAWLER_UA = /meta-externalagent|GPTBot|ClaudeBot|CCBot|Bytespider|PerplexityBot|Amazonbot/i;
+
 const worker = {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    const { cf } = request as Request & { cf?: { verifiedBotCategory?: string } };
+    if (cf?.verifiedBotCategory === "AI Crawler" || AI_CRAWLER_UA.test(request.headers.get("user-agent") ?? "")) {
+      return new Response("AI crawlers are not allowed.", { status: 403 });
+    }
+
     const url = new URL(request.url);
 
     if (url.pathname === "/_vinext/image") {

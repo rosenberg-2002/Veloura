@@ -31,7 +31,17 @@ function posterUrl(path: string | null): string | null {
   return path ? `https://image.tmdb.org/t/p/w92${path}` : null;
 }
 
-export function SearchAutocomplete() {
+export type SearchAutocompleteLabels = {
+  placeholder: string;
+  label: string;
+  searching: string;
+  unavailable: string;
+  noQuickMatch: string;
+  /** Contains {q} where the typed query goes. */
+  allResults: string;
+};
+
+export function SearchAutocomplete({ labels }: { labels: SearchAutocompleteLabels }) {
   const [query, setQuery] = useState("");
   const [groups, setGroups] = useState<SuggestionGroup[]>([]);
   const [isOpen, setIsOpen] = useState(false);
@@ -98,7 +108,7 @@ export function SearchAutocomplete() {
         <input type="hidden" name="type" value="all" />
         <label className={styles.searchBox}>
           <span className={styles.searchGlyph} aria-hidden="true" />
-          <span className={styles.srOnly}>Search Veloura</span>
+          <span className={styles.srOnly}>{labels.label}</span>
           <input
             ref={inputRef}
             name="q"
@@ -112,16 +122,16 @@ export function SearchAutocomplete() {
             aria-autocomplete="list"
             aria-controls="header-search-suggestions"
             aria-expanded={canShowPanel}
-            placeholder="Search anything"
+            placeholder={labels.placeholder}
           />
         </label>
       </form>
 
       {canShowPanel && (
         <div className={styles.panel} id="header-search-suggestions" aria-live="polite">
-          {isLoading && <p className={styles.status}>Searching the archive…</p>}
-          {!isLoading && hasError && <p className={styles.status}>Suggestions are unavailable right now.</p>}
-          {!isLoading && !hasError && groups.length === 0 && <p className={styles.status}>No quick matches. Press Enter for the full search.</p>}
+          {isLoading && <p className={styles.status}>{labels.searching}</p>}
+          {!isLoading && hasError && <p className={styles.status}>{labels.unavailable}</p>}
+          {!isLoading && !hasError && groups.length === 0 && <p className={styles.status}>{labels.noQuickMatch}</p>}
           {!isLoading && groups.map((group) => (
             <section className={styles.group} key={group.label} aria-label={group.label}>
               <p>{group.label}</p>
@@ -134,7 +144,6 @@ export function SearchAutocomplete() {
                       <strong>{item.title}</strong>
                       <small>{item.subtitle}</small>
                     </span>
-                    <span className={styles.kind}>{item.kind === "production" ? "Studio" : item.kind}</span>
                   </Link>
                 );
               })}
@@ -142,7 +151,7 @@ export function SearchAutocomplete() {
           ))}
           {!isLoading && !hasError && groups.length > 0 && (
             <Link className={styles.allResults} href={`/search?q=${encodeURIComponent(query.trim())}&type=all`}>
-              View all results for “{query.trim()}” <span aria-hidden="true">→</span>
+              {labels.allResults.replace("{q}", query.trim())}
             </Link>
           )}
         </div>

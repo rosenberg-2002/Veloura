@@ -1,17 +1,24 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { cache } from "react";
+import { ClampText } from "@/components/ClampText";
+import { ExternalArrow } from "@/components/ExternalArrow";
+import { ImageViewer } from "@/components/ImageViewer";
+import { ProgrammeIndex } from "@/components/movie/ProgrammeIndex";
 import { StatusPanel } from "@/components/StatusPanel";
+import { getI18n } from "@/lib/i18n";
+import type { Messages } from "@/lib/messages";
 import { imageUrl, movieYear, rating, tmdbFetch } from "@/lib/tmdb";
 import type { PersonDetails, PersonMovieCastCredit, PersonMovieCrewCredit } from "@/lib/types";
-import styles from "./Person.module.css";
 
 export const dynamic = "force-dynamic";
 type PersonPageProps = { params: Promise<{ id: string }> };
-const genderLabels: Record<number, string> = { 0: "Not specified", 1: "Female", 2: "Male", 3: "Non-binary" };
 
-function formatDate(value: string | null): string {
-  if (!value) return "Not listed";
-  return new Intl.DateTimeFormat("en-US", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${value}T00:00:00Z`));
-}
+/** Rows shown before the rest of a filmography folds into a disclosure. */
+const VISIBLE_ROWS = 25;
+
+const getPerson = cache((id: string) =>
+  tmdbFetch<PersonDetails>(`/person/${id}`, { append_to_response: "movie_credits,external_ids,images" }));
 
 function ageAt(birthday: string | null, deathday: string | null): number | null {
   if (!birthday) return null;
@@ -40,66 +47,204 @@ function uniqueCast(credits: PersonMovieCastCredit[]): PersonMovieCastCredit[] {
   return [...movies.values()];
 }
 
-function FilmCards({ credits, kind }: { credits: Array<PersonMovieCastCredit | PersonMovieCrewCredit>; kind: "cast" | "crew" }) {
-  return <div className={styles.filmGrid}>{credits.map((credit) => {
-    const poster = imageUrl(credit.poster_path, "w342");
-    const role = kind === "cast" ? (credit as PersonMovieCastCredit).character : `${(credit as PersonMovieCrewCredit).job} · ${(credit as PersonMovieCrewCredit).department}`;
-    return <article className={styles.filmCard} key={`${credit.credit_id}-${kind}`}><Link href={`/movie/${credit.id}`} aria-label={`View ${credit.title}`}>
-      <div className={styles.filmPoster}>{poster ? <img alt={`${credit.title} poster`} loading="lazy" src={poster} /> : <span>{credit.title}</span>}<b><i aria-hidden="true">★</i> {rating(credit.vote_average)}</b></div>
-      <h3>{credit.title}</h3><p>{movieYear(credit.release_date)}{role ? ` · ${role}` : ""}</p>
-    </Link></article>;
-  })}</div>;
+type Credit = PersonMovieCastCredit | PersonMovieCrewCredit;
+
+/** A filmography as a timetable: year, title, role, score. */
+function FilmTable({ credits, kind, m }: { credits: Credit[]; kind: "cast" | "crew"; m: Messages }) {
+  const roleOf = (credit: Credit) => kind === "cast"
+    ? (credit as PersonMovieCastCredit).character
+    : `${(credit as PersonMovieCrewCredit).job} · ${m.departments[(credit as PersonMovieCrewCredit).department] ?? (credit as PersonMovieCrewCredit).department}`;
+  const rows = (list: Credit[]) => list.map((credit) => (
+    <tr key={`${credit.credit_id}-${kind}`}>
+      <td>{movieYear(credit.release_date)}</td>
+      <td><Link href={`/movie/${credit.id}`}>{credit.title}</Link></td>
+      <td>{roleOf(credit)}</td>
+      <td>{rating(credit.vote_average)}</td>
+    </tr>
+  ));
+
+  return (
+    <>
+      <table className="film-table">
+        <thead><tr><th scope="col">{m.common.year}</th><th scope="col">{m.common.title}</th><th scope="col">{m.common.role}</th><th scope="col">{m.common.score}</th></tr></thead>
+        <tbody>{rows(credits.slice(0, VISIBLE_ROWS))}</tbody>
+      </table>
+      {credits.length > VISIBLE_ROWS && (
+        <details className="data-disclosure">
+          <summary>{m.person.showAll(credits.length)} <span>+</span></summary>
+          <table className="film-table">
+            <tbody>{rows(credits.slice(VISIBLE_ROWS))}</tbody>
+          </table>
+        </details>
+      )}
+    </>
+  );
 }
 
-function ExternalLinks({ person }: { person: PersonDetails }) {
+function externalLinks(person: PersonDetails, m: Messages) {
   const ids = person.external_ids;
-  const links = [
-    person.homepage && { label: "Official website", href: person.homepage },
+  return [
+    person.homepage && { label: m.person.website, href: person.homepage },
     (ids?.imdb_id || person.imdb_id) && { label: "IMDb", href: `https://www.imdb.com/name/${ids?.imdb_id || person.imdb_id}/` },
     ids?.instagram_id && { label: "Instagram", href: `https://www.instagram.com/${ids.instagram_id}/` },
-    ids?.twitter_id && { label: "X / Twitter", href: `https://x.com/${ids.twitter_id}` },
+    ids?.twitter_id && { label: "X", href: `https://x.com/${ids.twitter_id}` },
     ids?.facebook_id && { label: "Facebook", href: `https://www.facebook.com/${ids.facebook_id}` },
     ids?.tiktok_id && { label: "TikTok", href: `https://www.tiktok.com/@${ids.tiktok_id}` },
     ids?.youtube_id && { label: "YouTube", href: `https://www.youtube.com/${ids.youtube_id}` },
     ids?.wikidata_id && { label: "Wikidata", href: `https://www.wikidata.org/wiki/${ids.wikidata_id}` },
   ].filter((link): link is { label: string; href: string } => Boolean(link));
-  return links.length ? <div className={styles.externalLinks}>{links.map((link) => <a href={link.href} key={link.label} rel="noreferrer" target="_blank">{link.label} ↗</a>)}</div> : null;
+}
+
+export async function generateMetadata({ params }: PersonPageProps): Promise<Metadata> {
+  const { id } = await params;
+  if (!/^\d+$/.test(id)) return {};
+  try {
+    const person = await getPerson(id);
+    return { title: person.name, description: person.biography?.slice(0, 200) || undefined };
+  } catch {
+    return {};
+  }
 }
 
 export default async function PersonPage({ params }: PersonPageProps) {
   const { id } = await params;
-  if (!/^\d+$/.test(id)) return <main className="page-shell"><StatusPanel title="This person could not be found" message="The TMDB person ID is invalid." /></main>;
+  const { m, f } = await getI18n();
+  if (!/^\d+$/.test(id)) return <main className="page-shell"><StatusPanel title={m.person.invalid.title} message={m.person.invalid.message} /></main>;
   let person: PersonDetails;
   try {
-    person = await tmdbFetch<PersonDetails>(`/person/${id}`, { append_to_response: "movie_credits,external_ids,images" });
+    person = await getPerson(id);
   } catch {
-    return <main className="page-shell"><StatusPanel title="The spotlight is unavailable" message="We couldn’t load this person from TMDB. Please refresh and try again." /></main>;
+    return <main className="page-shell"><StatusPanel title={m.person.error.title} message={m.person.error.message} /></main>;
   }
 
   const cast = uniqueCast(person.movie_credits?.cast ?? []);
   const crew = sortCredits(person.movie_credits?.crew ?? []);
   const uniqueMovieIds = new Set([...cast.map((credit) => credit.id), ...crew.map((credit) => credit.id)]);
   const age = ageAt(person.birthday, person.deathday);
-  const portrait = imageUrl(person.profile_path, "h632");
-  const backdropCredit = [...cast, ...crew].filter((credit) => credit.backdrop_path).sort((left, right) => (right.popularity ?? 0) - (left.popularity ?? 0))[0];
-  const backdrop = imageUrl(backdropCredit?.backdrop_path, "original");
+  const portrait = imageUrl(person.profile_path, "w500");
   const profiles = person.images?.profiles ?? [];
+  const department = person.known_for_department ? (m.departments[person.known_for_department] ?? person.known_for_department) : m.person.professional;
+  const links = externalLinks(person, m);
+  const titleSize = person.name.length > 40 ? "entry-title is-xlong" : person.name.length > 18 ? "entry-title is-long" : "entry-title";
+  const profileLink = (image: (typeof profiles)[number]) => (
+    <a href={imageUrl(image.file_path, "original") ?? "#"} key={image.file_path} rel="noreferrer" target="_blank" data-viewer="profiles" data-size={`${image.width} × ${image.height}`}>
+      <img alt="" loading="lazy" src={imageUrl(image.file_path, "w342") ?? ""} />
+    </a>
+  );
+  const paragraphs = (person.biography || "").split(/\n+/).map((paragraph) => paragraph.trim()).filter(Boolean);
 
-  return <main className={styles.page}>
-    <section className={styles.hero} style={backdrop ? { backgroundImage: `url(${backdrop})` } : undefined}><div className={styles.heroWash} /><div className={styles.heroInner}>
-      <div className={styles.portrait}>{portrait ? <img alt={`${person.name} portrait`} src={portrait} /> : <span>{person.name.charAt(0)}</span>}</div>
-      <div className={styles.heroCopy}><p className={styles.kicker}>{person.known_for_department || "Film professional"}</p><h1>{person.name}</h1><p className={styles.heroMeta}>{uniqueMovieIds.size} movie credits · TMDB popularity {Math.round(person.popularity)}</p><ExternalLinks person={person} /></div>
-    </div></section>
+  return (
+    <main className="movie-detail">
+      <header className="entry content-shell">
+        <div className="entry-running">
+          <span>No. {person.id} · {department}</span>
+          <span>{m.person.credits(uniqueMovieIds.size)}</span>
+        </div>
+        <div className="entry-grid">
+          <div className="entry-main">
+            <h1 className={titleSize}>{person.name}</h1>
+            <p className="entry-data">
+              {person.birthday && (
+                <span>
+                  <span className="entry-data-label">{m.person.born}</span> {f.date(person.birthday)}
+                  {age !== null && !person.deathday && <> · {m.person.age(age)}</>}
+                </span>
+              )}
+              {person.deathday && (
+                <span>
+                  <span className="entry-data-label">{m.person.died}</span> {f.date(person.deathday)}
+                  {age !== null && <> · {m.person.ageAtDeath(age)}</>}
+                </span>
+              )}
+              {person.place_of_birth && <span>{person.place_of_birth}</span>}
+            </p>
+            <ClampText className="entry-synopsis" text={paragraphs[0] ?? m.person.noBiography} labels={{ more: m.common.more, less: m.common.less }} />
+            {paragraphs.length > 1 && (
+              <details className="data-disclosure biography">
+                <summary>{m.person.readMore} <span>+</span></summary>
+                {paragraphs.slice(1).map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+              </details>
+            )}
+            {links.length > 0 && (
+              <p className="entry-links">
+                {links.map((link) => <a href={link.href} key={link.label} rel="noreferrer" target="_blank">{link.label} <ExternalArrow /></a>)}
+              </p>
+            )}
+          </div>
+          <aside className="entry-side">
+            {portrait
+              ? <a className="entry-poster-link" href={imageUrl(person.profile_path, "original") ?? portrait} data-viewer="profiles" target="_blank" rel="noreferrer"><img className="entry-poster" alt={person.name} src={portrait} width={500} height={750} /></a>
+              : <div className="entry-poster entry-poster-empty"><span>{person.name}</span></div>}
+            <dl className="entry-score">
+              <div><dt>{m.movie.popularity}</dt><dd>{f.decimal(person.popularity)}</dd></div>
+              <div><dt>{m.person.filmsLabel}</dt><dd>{uniqueMovieIds.size}</dd></div>
+            </dl>
+          </aside>
+        </div>
+      </header>
 
-    <div className={styles.shell}>
-      <section className={styles.profileSection}><div><p className={styles.kicker}>Biography</p><h2>The person behind the work.</h2><p className={styles.biography}>{person.biography || "TMDB has not added a biography for this person yet."}</p></div>
-        <aside className={styles.facts} aria-label={`${person.name} facts`}><dl><div><dt>Known for</dt><dd>{person.known_for_department || "Not listed"}</dd></div><div><dt>Born</dt><dd>{formatDate(person.birthday)}{age !== null ? ` · ${age}${person.deathday ? " at death" : " years old"}` : ""}</dd></div>{person.deathday && <div><dt>Died</dt><dd>{formatDate(person.deathday)}</dd></div>}<div><dt>Birthplace</dt><dd>{person.place_of_birth || "Not listed"}</dd></div><div><dt>Gender</dt><dd>{genderLabels[person.gender] || "Not specified"}</dd></div><div><dt>TMDB ID</dt><dd>{person.id}</dd></div></dl>
-        {person.also_known_as.length > 0 && <div className={styles.aliases}><h3>Also known as</h3><p>{person.also_known_as.join(" · ")}</p></div>}</aside>
-      </section>
+      <div className="content-shell encyclopedia">
+        <ProgrammeIndex label={m.person.indexLabel} items={[
+          { id: "biography", label: m.person.index.biography },
+          ...(cast.length > 0 ? [{ id: "cast", label: m.person.index.cast }] : []),
+          ...(crew.length > 0 ? [{ id: "crew", label: m.person.index.crew }] : []),
+          ...(profiles.length > 0 ? [{ id: "images", label: m.person.index.images }] : []),
+        ]} />
 
-      <section className={styles.creditSection}><div className={styles.sectionHeading}><div><p className={styles.kicker}>Complete filmography</p><h2>Movies as cast</h2></div><span>{cast.length} titles</span></div>{cast.length ? <><FilmCards credits={cast.slice(0, 12)} kind="cast" />{cast.length > 12 && <details className={styles.disclosure}><summary>Show all {cast.length} acting credits <span>↓</span></summary><FilmCards credits={cast.slice(12)} kind="cast" /></details>}</> : <p className={styles.empty}>No acting movie credits are listed on TMDB.</p>}</section>
-      {crew.length > 0 && <section className={styles.creditSection}><div className={styles.sectionHeading}><div><p className={styles.kicker}>Behind the camera</p><h2>Movie crew credits</h2></div><span>{crew.length} credits</span></div><FilmCards credits={crew.slice(0, 12)} kind="crew" />{crew.length > 12 && <details className={styles.disclosure}><summary>Show all {crew.length} crew credits <span>↓</span></summary><FilmCards credits={crew.slice(12)} kind="crew" /></details>}</section>}
-      {profiles.length > 0 && <section className={styles.creditSection}><div className={styles.sectionHeading}><div><p className={styles.kicker}>TMDB image archive</p><h2>Profile images</h2></div><span>{profiles.length} images</span></div><div className={styles.imageGrid}>{profiles.slice(0, 8).map((image) => <a href={imageUrl(image.file_path, "original") ?? "#"} key={image.file_path} rel="noreferrer" target="_blank"><img alt={`${person.name} profile`} loading="lazy" src={imageUrl(image.file_path, "w342") ?? ""} /></a>)}</div>{profiles.length > 8 && <details className={styles.disclosure}><summary>Show all {profiles.length} profile images <span>↓</span></summary><div className={styles.imageGrid}>{profiles.slice(8).map((image) => <a href={imageUrl(image.file_path, "original") ?? "#"} key={image.file_path} rel="noreferrer" target="_blank"><img alt={`${person.name} profile`} loading="lazy" src={imageUrl(image.file_path, "w342") ?? ""} /></a>)}</div></details>}</section>}
-    </div>
-  </main>;
+        <section className="reference-section" id="biography">
+          <div className="reference-heading">
+            <div><h2>{m.person.facts}</h2></div>
+          </div>
+          <dl className="fact-grid">
+            <div><dt>{m.person.knownFor}</dt><dd>{department}</dd></div>
+            <div><dt>{m.person.born}</dt><dd>{person.birthday ? f.date(person.birthday) : m.common.notListed}</dd></div>
+            {person.deathday && <div><dt>{m.person.died}</dt><dd>{f.date(person.deathday)}</dd></div>}
+            <div><dt>{m.person.birthplace}</dt><dd>{person.place_of_birth || m.common.notListed}</dd></div>
+            <div><dt>{m.person.gender}</dt><dd>{m.person.genders[person.gender] ?? m.person.genders[0]}</dd></div>
+            <div><dt>{m.movie.tmdbId}</dt><dd>{person.id}</dd></div>
+            {person.also_known_as.length > 0 && <div className="fact-wide"><dt>{m.person.alsoKnownAs}</dt><dd>{person.also_known_as.join(" · ")}</dd></div>}
+          </dl>
+        </section>
+
+        {cast.length > 0 && (
+          <section className="reference-section" id="cast">
+            <div className="reference-heading">
+              <div><h2>{m.person.asCast}</h2></div>
+              <span>{m.person.titles(cast.length)}</span>
+            </div>
+            <FilmTable credits={cast} kind="cast" m={m} />
+          </section>
+        )}
+
+        {crew.length > 0 && (
+          <section className="reference-section" id="crew">
+            <div className="reference-heading">
+              <div><h2>{m.person.asCrew}</h2></div>
+              <span>{m.person.titles(crew.length)}</span>
+            </div>
+            <FilmTable credits={crew} kind="crew" m={m} />
+          </section>
+        )}
+
+        {profiles.length > 0 && (
+          <section className="reference-section" id="images">
+            <div className="reference-heading">
+              <div><h2>{m.person.profileImages}</h2></div>
+              <span>{m.person.images(profiles.length)}</span>
+            </div>
+            <div className="poster-gallery">
+              {profiles.slice(0, 12).map(profileLink)}
+            </div>
+            {profiles.length > 12 && (
+              <details className="data-disclosure gallery-disclosure">
+                <summary>{m.movie.more(profiles.length - 12)} <span>+</span></summary>
+                <div className="poster-gallery expanded-media">{profiles.slice(12).map(profileLink)}</div>
+              </details>
+            )}
+          </section>
+        )}
+      </div>
+      <ImageViewer labels={m.viewer} />
+    </main>
+  );
 }

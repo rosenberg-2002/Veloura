@@ -1,7 +1,8 @@
-import type { Genre, GenreResponse, MoviePageResponse } from "./types";
+import { getLocale, LOCALE_TAGS } from "./i18n";
+import type { Messages } from "./messages";
+import type { MoviePageResponse, MovieSummary } from "./types";
 
 const DIRECT_API_BASE = "https://api.themoviedb.org/3";
-const WORKER_PROXY_BASE = "https://veloura-movies.rosenberg-cinema.workers.dev/api/tmdb";
 
 function apiBase() {
   return process.env.TMDB_API_BASE?.trim().replace(/\/$/, "") || DIRECT_API_BASE;
@@ -9,28 +10,6 @@ function apiBase() {
 const IMAGE_BASE = "https://image.tmdb.org/t/p";
 const REQUEST_TIMEOUT_MS = 8_000;
 const MAX_ATTEMPTS = 2;
-
-const MOVIE_GENRES: Readonly<Record<number, string>> = {
-  12: "Adventure",
-  14: "Fantasy",
-  16: "Animation",
-  18: "Drama",
-  27: "Horror",
-  28: "Action",
-  35: "Comedy",
-  36: "History",
-  37: "Western",
-  53: "Thriller",
-  80: "Crime",
-  99: "Documentary",
-  878: "Science Fiction",
-  9648: "Mystery",
-  10402: "Music",
-  10749: "Romance",
-  10751: "Family",
-  10752: "War",
-  10770: "TV Movie",
-};
 
 export type TmdbParameter = string | number | boolean | null | undefined;
 export type TmdbParameters = Readonly<Record<string, TmdbParameter>>;
@@ -76,7 +55,7 @@ function wait(milliseconds: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
 
-async function request<T>(url: URL, readAccessToken?: string): Promise<T> {
+async function request<T>(url: URL, readAccessToken?: string, composeText = false): Promise<T> {
   let lastError: unknown;
 
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
@@ -102,7 +81,8 @@ async function request<T>(url: URL, readAccessToken?: string): Promise<T> {
         if (!isRetryableStatus(response.status) || attempt === MAX_ATTEMPTS) throw error;
         lastError = error;
       } else {
-        return await response.json() as T;
+        // Some TMDB Vietnamese text arrives decomposed (NFD); serif fonts then draw the accents apart.
+        return (composeText ? JSON.parse((await response.text()).normalize("NFC")) : await response.json()) as T;
       }
     } catch (error) {
       if (error instanceof TmdbError && !isRetryableStatus(error.status ?? 0)) throw error;
@@ -125,7 +105,8 @@ export async function tmdbFetch<T>(path: string, parameters: TmdbParameters = {}
   }
 
   const { apiKey, readAccessToken } = credentials();
-  const query = new URLSearchParams({ language: "en-US" });
+  const locale = await getLocale();
+  const query = new URLSearchParams({ language: LOCALE_TAGS[locale] });
   if (!readAccessToken && apiKey) query.set("api_key", apiKey);
 
   for (const [key, value] of Object.entries(parameters)) {
@@ -134,24 +115,11 @@ export async function tmdbFetch<T>(path: string, parameters: TmdbParameters = {}
     }
   }
 
-  const preferredBase = apiBase();
-  const queryString = query.toString();
-
-  try {
-    return await request<T>(new URL(`${preferredBase}${path}?${queryString}`), readAccessToken);
-  } catch (error) {
-    if (preferredBase === WORKER_PROXY_BASE) throw error;
-    return request<T>(new URL(`${WORKER_PROXY_BASE}${path}?${queryString}`), readAccessToken);
-  }
+  return request<T>(new URL(`${apiBase()}${path}?${query}`), readAccessToken, locale === "vi");
 }
 
 export function getMoviePage(path: string, parameters: TmdbParameters = {}): Promise<MoviePageResponse> {
   return tmdbFetch<MoviePageResponse>(path, parameters);
-}
-
-export async function getGenres(): Promise<Genre[]> {
-  const response = await tmdbFetch<GenreResponse>("/genre/movie/list");
-  return response.genres;
 }
 
 export function imageUrl(path: string | null | undefined, size = "w500"): string | null {
@@ -159,20 +127,29 @@ export function imageUrl(path: string | null | undefined, size = "w500"): string
 }
 
 export function movieYear(date: string | null | undefined): string {
-  return date?.slice(0, 4) || "TBA";
+  return date?.slice(0, 4) || "—";
 }
 
-export function movieGenres(ids: readonly number[] = [], limit = 2): string[] {
-  return ids.slice(0, limit).map((id) => MOVIE_GENRES[id]).filter((name): name is string => Boolean(name));
+/** Genre names for TMDB genre ids, in the reader's language. */
+export function movieGenres(ids: readonly number[] = [], names: Messages["genreNames"], limit = 2): string[] {
+  return ids.slice(0, limit).map((id) => names[id]).filter((name): name is string => Boolean(name));
 }
 
 export function rating(value: number | null | undefined): string {
   return typeof value === "number" && Number.isFinite(value) && value > 0 ? value.toFixed(1) : "NR";
 }
 
-export function formatRuntime(minutes: number | null | undefined): string {
-  if (!minutes || minutes < 1) return "Runtime TBA";
-  const hours = Math.floor(minutes / 60);
-  const remainder = minutes % 60;
-  return hours ? `${hours}h ${remainder}m` : `${remainder}m`;
+export function formatRuntime(minutes: number | null | undefined, copy: Messages["common"]): string {
+  if (!minutes || minutes < 1) return copy.runtimeTba;
+  return copy.runtime(Math.floor(minutes / 60), minutes % 60);
+}
+
+/**
+ * Posters and backdrops for films named elsewhere (Wikidata awards), keyed by TMDB id.
+ * shortcut: capped at 12 films per page to stay well under the Workers subrequest limit.
+ */
+export async function getFilmArt(ids: (string | undefined)[]): Promise<Map<string, MovieSummary>> {
+  const unique = Array.from(new Set(ids.filter((id): id is string => Boolean(id && /^\d+$/.test(id))))).slice(0, 12);
+  const films = await Promise.all(unique.map((id) => tmdbFetch<MovieSummary>(`/movie/${id}`).catch(() => null)));
+  return new Map(films.flatMap((film, index) => (film ? [[unique[index], film] as const] : [])));
 }

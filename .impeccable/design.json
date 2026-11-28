@@ -1,0 +1,393 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-28T00:00:00Z",
+  "title": "Design System: Veloura",
+  "extensions": {
+    "colorMeta": {
+      "spot-blue": {
+        "role": "primary",
+        "displayName": "Spot Blue",
+        "canonical": "#2645d9",
+        "tonalRamp": [
+          "oklch(18% 0.08 268)",
+          "oklch(28% 0.14 268)",
+          "oklch(38% 0.2 268)",
+          "oklch(48% 0.23 268)",
+          "oklch(58% 0.2 268)",
+          "oklch(70% 0.14 268)",
+          "oklch(82% 0.08 268)",
+          "oklch(94% 0.03 268)"
+        ]
+      },
+      "spot-blue-deep": {
+        "role": "primary",
+        "displayName": "Spot Blue Deep",
+        "canonical": "#1b34b3",
+        "tonalRamp": [
+          "oklch(18% 0.08 268)",
+          "oklch(28% 0.14 268)",
+          "oklch(38% 0.2 268)",
+          "oklch(48% 0.23 268)",
+          "oklch(58% 0.2 268)",
+          "oklch(70% 0.14 268)",
+          "oklch(82% 0.08 268)",
+          "oklch(94% 0.03 268)"
+        ]
+      },
+      "programme-blue": {
+        "role": "primary",
+        "displayName": "Programme Blue (light theme)",
+        "canonical": "#1f3fd1",
+        "tonalRamp": [
+          "oklch(18% 0.08 268)",
+          "oklch(28% 0.14 268)",
+          "oklch(38% 0.2 268)",
+          "oklch(48% 0.23 268)",
+          "oklch(58% 0.2 268)",
+          "oklch(70% 0.14 268)",
+          "oklch(82% 0.08 268)",
+          "oklch(94% 0.03 268)"
+        ]
+      },
+      "periwinkle-programme-blue": {
+        "role": "primary",
+        "displayName": "Periwinkle Programme Blue (dark theme)",
+        "canonical": "#8ea0ff",
+        "tonalRamp": [
+          "oklch(18% 0.08 275)",
+          "oklch(28% 0.12 275)",
+          "oklch(40% 0.16 275)",
+          "oklch(52% 0.17 275)",
+          "oklch(64% 0.15 275)",
+          "oklch(74% 0.12 275)",
+          "oklch(84% 0.07 275)",
+          "oklch(95% 0.02 275)"
+        ]
+      },
+      "on-spot": {
+        "role": "neutral",
+        "displayName": "White on Spot",
+        "canonical": "#ffffff"
+      },
+      "blue-black-ground": {
+        "role": "neutral",
+        "displayName": "Blue-Black Ground",
+        "canonical": "#0d1020",
+        "tonalRamp": [
+          "oklch(15% 0.03 270)",
+          "oklch(20% 0.035 270)",
+          "oklch(30% 0.03 270)",
+          "oklch(42% 0.025 270)",
+          "oklch(55% 0.02 270)",
+          "oklch(68% 0.015 270)",
+          "oklch(82% 0.01 270)",
+          "oklch(95% 0.005 270)"
+        ]
+      },
+      "blue-black-panel": {
+        "role": "neutral",
+        "displayName": "Blue-Black Panel",
+        "canonical": "#151a2e"
+      },
+      "paper-ink": {
+        "role": "neutral",
+        "displayName": "Paper Ink",
+        "canonical": "#eceee8",
+        "tonalRamp": [
+          "oklch(15% 0.005 120)",
+          "oklch(26% 0.005 120)",
+          "oklch(38% 0.006 120)",
+          "oklch(50% 0.006 120)",
+          "oklch(62% 0.007 120)",
+          "oklch(74% 0.007 120)",
+          "oklch(86% 0.007 120)",
+          "oklch(95% 0.006 120)"
+        ]
+      },
+      "paper-ink-muted": {
+        "role": "neutral",
+        "displayName": "Paper Ink Muted",
+        "canonical": "#a3a8b6"
+      },
+      "hairline-on-dark": {
+        "role": "neutral",
+        "displayName": "Hairline on Dark",
+        "canonical": "rgba(236, 238, 232, 0.16)"
+      },
+      "newsprint-ground": {
+        "role": "neutral",
+        "displayName": "Newsprint Ground",
+        "canonical": "#f4f5f2",
+        "tonalRamp": [
+          "oklch(15% 0.004 120)",
+          "oklch(26% 0.004 120)",
+          "oklch(38% 0.004 120)",
+          "oklch(50% 0.004 120)",
+          "oklch(62% 0.004 120)",
+          "oklch(74% 0.004 120)",
+          "oklch(86% 0.004 120)",
+          "oklch(96.5% 0.004 120)"
+        ]
+      },
+      "newsprint-panel": {
+        "role": "neutral",
+        "displayName": "Newsprint Panel",
+        "canonical": "#e8eae5"
+      },
+      "black-ink": {
+        "role": "neutral",
+        "displayName": "Black Ink",
+        "canonical": "#111214"
+      },
+      "black-ink-muted": {
+        "role": "neutral",
+        "displayName": "Black Ink Muted",
+        "canonical": "#55585e"
+      },
+      "hairline-on-light": {
+        "role": "neutral",
+        "displayName": "Hairline on Light",
+        "canonical": "rgba(17, 18, 20, 0.14)"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Film entry title (film page and home lead); steps down for long and extra-long titles. Uppercase, balanced."
+      },
+      "page-title": {
+        "displayName": "Page Title",
+        "purpose": "Listing-page title under the running head, max 28ch."
+      },
+      "status-title": {
+        "displayName": "Status Title",
+        "purpose": "Error and empty-state heads under a 6px blue bar."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Reference section heads under a 6px blue bar. Uppercase."
+      },
+      "headline-compact": {
+        "displayName": "Headline Compact",
+        "purpose": "Rail and studio heads."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Region heads in release and provider rows."
+      },
+      "data": {
+        "displayName": "Data",
+        "purpose": "Run-in data line under the title; tabular figures."
+      },
+      "row": {
+        "displayName": "Row",
+        "purpose": "Values in timetable rows, film tables, filters, fact grids and studio film lists."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Synopsis, page intros, biography, reviews and status messages at 65ch."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Uppercase row, table, filter and fact labels, usually in programme blue."
+      },
+      "nav-label": {
+        "displayName": "Nav Label",
+        "purpose": "Uppercase masthead nav, buttons, running head, listing note, footer links, programme index, search tabs."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "colour-160",
+        "value": "160ms ease",
+        "purpose": "Button fills, borders, link-underline colour and card poster opacity."
+      },
+      {
+        "name": "index-wipe",
+        "value": "260ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Active programme-index and search-tab bar wiping in from the left; removed under reduced motion."
+      },
+      {
+        "name": "theme-220",
+        "value": "220ms ease",
+        "purpose": "Ground and ink cross-fade when the theme changes; removed under reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "wide",
+        "value": "1420px"
+      },
+      {
+        "name": "desktop-narrow",
+        "value": "1180px"
+      },
+      {
+        "name": "masthead-fold",
+        "value": "1020px"
+      },
+      {
+        "name": "tablet",
+        "value": "860px"
+      },
+      {
+        "name": "phone",
+        "value": "560px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Spot-blue square button for the one main action in a block.",
+      "html": "<a class=\"ds-btn-primary\" href=\"#\">Watch trailer</a>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border: 2px solid #2645d9; border-radius: 0; background: #2645d9; color: #fff; font-family: Archivo, system-ui, sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; transition: background-color 160ms ease, border-color 160ms ease; } .ds-btn-primary:hover, .ds-btn-primary:focus-visible { background: #1b34b3; border-color: #1b34b3; } .ds-btn-primary:focus-visible { outline: 2px solid var(--accent, #8ea0ff); outline-offset: 3px; }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Outlined body-ink button for secondary actions; fills with ink on hover.",
+      "html": "<a class=\"ds-btn-ghost\" href=\"#\">View on TMDB</a>",
+      "css": ".ds-btn-ghost { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border: 2px solid var(--paper, #eceee8); border-radius: 0; background: transparent; color: var(--paper, #eceee8); font-family: Archivo, system-ui, sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; transition: background-color 160ms ease, color 160ms ease; } .ds-btn-ghost:hover, .ds-btn-ghost:focus-visible { background: var(--paper, #eceee8); color: var(--ink, #0d1020); } .ds-btn-ghost:focus-visible { outline: 2px solid var(--accent, #8ea0ff); outline-offset: 3px; }"
+    },
+    {
+      "name": "Masthead",
+      "kind": "nav",
+      "refersTo": "masthead",
+      "description": "Full-width spot-blue band with condensed wordmark, uppercase nav and square search.",
+      "html": "<header class=\"ds-masthead\"><span class=\"ds-masthead-brand\">Veloura</span><nav class=\"ds-masthead-nav\"><a href=\"#\">Discover</a><a href=\"#\">Genres</a><a href=\"#\">People</a></nav><input class=\"ds-masthead-search\" placeholder=\"Search films\"></header>",
+      "css": ".ds-masthead { display: flex; align-items: center; gap: 32px; min-height: 64px; padding: 0 24px; background: #2645d9; color: #fff; font-family: Archivo, system-ui, sans-serif; } .ds-masthead-brand { font-size: 30px; font-stretch: 70%; font-weight: 900; letter-spacing: 0.02em; line-height: 1; text-transform: uppercase; } .ds-masthead-nav { display: flex; gap: 24px; } .ds-masthead-nav a { color: #fff; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; } .ds-masthead-nav a:hover, .ds-masthead-nav a:focus-visible { text-decoration: underline; text-underline-offset: 6px; } .ds-masthead-search { margin-left: auto; padding: 8px 12px; border: 2px solid rgba(255,255,255,0.85); border-radius: 0; background: transparent; color: #fff; font: inherit; } .ds-masthead-search::placeholder { color: rgba(255,255,255,0.85); } .ds-masthead-search:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }"
+    },
+    {
+      "name": "Programme Index",
+      "kind": "nav",
+      "refersTo": "programme-index-item",
+      "description": "Sticky ruled section index; the current section gets a 6px blue bar.",
+      "html": "<nav class=\"ds-index\"><a href=\"#\" aria-current=\"location\">Cast</a><a href=\"#\">Crew</a><a href=\"#\">Releases</a><a href=\"#\">Media</a></nav>",
+      "css": ".ds-index { display: flex; border-top: 2px solid var(--rule, #eceee8); border-bottom: 1px solid var(--line, rgba(236,238,232,0.16)); background: var(--ink, #0d1020); } .ds-index a { position: relative; padding: 15px 18px; color: var(--paper-muted, #a3a8b6); font-family: Archivo, system-ui, sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; text-decoration: none; } .ds-index a:first-child { padding-left: 0; } .ds-index a::before { position: absolute; top: -2px; left: 0; right: 0; height: 6px; background: var(--accent, #8ea0ff); content: \"\"; transform: scaleX(0); transform-origin: left; transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-index a:hover, .ds-index a:focus-visible, .ds-index a[aria-current] { color: var(--paper, #eceee8); } .ds-index a[aria-current]::before { transform: scaleX(1); } @media (prefers-reduced-motion: reduce) { .ds-index a::before { transition: none; } }"
+    },
+    {
+      "name": "Section Head",
+      "kind": "custom",
+      "description": "Condensed caps section title under the 6px programme-blue bar.",
+      "html": "<h2 class=\"ds-section-head\">Full cast</h2>",
+      "css": ".ds-section-head { margin: 0; padding-top: 16px; border-top: 6px solid var(--accent, #8ea0ff); color: var(--paper, #eceee8); font-family: Archivo, system-ui, sans-serif; font-size: clamp(26px, 2.6vw, 36px); font-stretch: 70%; font-weight: 800; line-height: 0.95; text-transform: uppercase; }"
+    },
+    {
+      "name": "Film Entry Title",
+      "kind": "custom",
+      "description": "Condensed caps entry title with run-in data line beneath; used on the film page and the home lead.",
+      "html": "<div class=\"ds-entry\"><h1 class=\"ds-entry-title\">Paris, Texas</h1><p class=\"ds-entry-data\"><span>1984</span><span>147 min</span><abbr title=\"Rated\">R</abbr><span>Wim Wenders</span></p></div>",
+      "css": ".ds-entry { color: var(--paper, #eceee8); font-family: Archivo, system-ui, sans-serif; font-variant-numeric: tabular-nums; } .ds-entry-title { margin: 0; font-size: clamp(44px, 6vw, 96px); font-stretch: 62%; font-weight: 900; letter-spacing: -0.01em; line-height: 0.84; text-transform: uppercase; text-wrap: balance; } .ds-entry-data { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 28px 0 0; padding: 12px 0; border-top: 2px solid var(--rule, #eceee8); border-bottom: 1px solid var(--line, rgba(236,238,232,0.16)); font-size: 17px; font-weight: 600; line-height: 1.4; } .ds-entry-data abbr { color: var(--accent, #8ea0ff); text-decoration: none; }"
+    },
+    {
+      "name": "Ruled Timetable Rows",
+      "kind": "custom",
+      "description": "Label/value rows under a 2px rule with hairlines; used for where-to-watch, providers, releases, companies.",
+      "html": "<dl class=\"ds-rows\"><dt>Stream</dt><dd><a href=\"#\">Mubi</a>, Netflix</dd><dt>Rent</dt><dd>Apple TV, Google Play</dd></dl>",
+      "css": ".ds-rows { display: grid; grid-template-columns: max-content minmax(0, 1fr); margin: 0; border-top: 2px solid var(--rule, #eceee8); font-family: Archivo, system-ui, sans-serif; font-variant-numeric: tabular-nums; } .ds-rows dt, .ds-rows dd { margin: 0; padding: 10px 0; border-bottom: 1px solid var(--line, rgba(236,238,232,0.16)); } .ds-rows dt { padding-right: 32px; color: var(--accent, #8ea0ff); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; line-height: 1.8; text-transform: uppercase; } .ds-rows dd { color: var(--paper, #eceee8); font-size: 15px; font-weight: 500; } .ds-rows a { color: inherit; text-decoration: underline; text-decoration-color: var(--line, rgba(236,238,232,0.16)); text-decoration-thickness: 1px; text-underline-offset: 4px; transition: text-decoration-color 160ms ease; } .ds-rows a:hover, .ds-rows a:focus-visible { text-decoration-color: var(--accent, #8ea0ff); }"
+    },
+    {
+      "name": "Page Head",
+      "kind": "custom",
+      "description": "Listing-page head: running head, condensed page title, serif intro.",
+      "html": "<header class=\"ds-page-head\"><div class=\"ds-running\"><span>People</span><span>20 of 500</span></div><h1>Popular people</h1><p>Actors and filmmakers ranked by current TMDB popularity.</p></header>",
+      "css": ".ds-page-head { color: var(--paper, #eceee8); font-family: Archivo, system-ui, sans-serif; } .ds-running { display: flex; justify-content: space-between; gap: 8px 24px; padding: 14px 0; border-bottom: 2px solid var(--rule, #eceee8); font-size: 13px; font-weight: 600; letter-spacing: 0.08em; line-height: 1.3; text-transform: uppercase; } .ds-running span:first-child { color: var(--accent, #8ea0ff); } .ds-page-head h1 { max-width: 28ch; margin: 28px 0 0; font-size: clamp(34px, 4.4vw, 64px); font-stretch: 62%; font-weight: 900; line-height: 0.88; text-transform: uppercase; text-wrap: balance; } .ds-page-head p { max-width: 65ch; margin: 20px 0 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 19px; line-height: 1.6; }"
+    },
+    {
+      "name": "Film Card",
+      "kind": "card",
+      "description": "Poster, title and one tabular line of year, genres and blue score; no box.",
+      "html": "<article class=\"ds-film-card\"><a href=\"#\"><div class=\"ds-film-card-poster\"><span>Paris, Texas</span></div><h3>Paris, Texas</h3><p><span>1984</span><span>Drama</span><b>7.9</b></p></a></article>",
+      "css": ".ds-film-card { width: 176px; color: var(--paper, #eceee8); font-family: Archivo, system-ui, sans-serif; font-variant-numeric: tabular-nums; } .ds-film-card a { display: block; color: inherit; text-decoration: none; } .ds-film-card-poster { aspect-ratio: 2 / 3; background: var(--ink-soft, #151a2e); transition: opacity 160ms ease; } .ds-film-card-poster span { display: flex; height: 100%; align-items: flex-end; padding: 12px; font-size: 22px; font-stretch: 70%; font-weight: 900; line-height: 0.95; text-transform: uppercase; } .ds-film-card h3 { margin: 12px 0 0; font-size: 16px; font-weight: 600; line-height: 1.25; } .ds-film-card p { display: flex; flex-wrap: wrap; gap: 2px 10px; margin: 6px 0 0; color: var(--paper-muted, #a3a8b6); font-size: 13px; } .ds-film-card b { margin-left: auto; color: var(--accent, #8ea0ff); } .ds-film-card a:hover h3, .ds-film-card a:focus-visible h3 { text-decoration: underline; text-decoration-color: var(--accent, #8ea0ff); text-decoration-thickness: 2px; text-underline-offset: 4px; } .ds-film-card a:hover .ds-film-card-poster { opacity: 0.86; } .ds-film-card a:focus-visible { outline: 2px solid var(--accent, #8ea0ff); outline-offset: 3px; }"
+    },
+    {
+      "name": "Ruled Filters",
+      "kind": "input",
+      "refersTo": "filter-field",
+      "description": "Blue caps labels over fields that are only a 2px bottom rule.",
+      "html": "<form class=\"ds-filters\"><label><span>Sort by</span><select><option>Popularity</option></select></label><label><span>Year</span><input placeholder=\"Any year\"></label></form>",
+      "css": ".ds-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 16px 24px; padding-top: 14px; border-top: 2px solid var(--rule, #eceee8); font-family: Archivo, system-ui, sans-serif; } .ds-filters label { display: grid; min-width: 200px; gap: 6px; } .ds-filters label > span { color: var(--accent, #8ea0ff); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; } .ds-filters select, .ds-filters input { height: 44px; padding: 0 2px; border: 0; border-bottom: 2px solid var(--rule, #eceee8); border-radius: 0; background: transparent; color: var(--paper, #eceee8); font: 500 16px Archivo, system-ui, sans-serif; } .ds-filters input::placeholder { color: var(--paper-muted, #a3a8b6); } .ds-filters select:focus-visible, .ds-filters input:focus-visible { border-bottom-color: var(--accent, #8ea0ff); outline: none; }"
+    },
+    {
+      "name": "Pager",
+      "kind": "nav",
+      "refersTo": "pager-page-current",
+      "description": "Numbered pages as 40px squares under a 2px rule; the current page is filled spot blue.",
+      "html": "<nav class=\"ds-pager\"><a href=\"#\">1</a><a href=\"#\" aria-current=\"page\">2</a><a href=\"#\">3</a><span>...</span><a href=\"#\">24</a></nav>",
+      "css": ".ds-pager { display: flex; justify-content: center; gap: 4px; padding-top: 16px; border-top: 2px solid var(--rule, #eceee8); font-family: Archivo, system-ui, sans-serif; font-variant-numeric: tabular-nums; } .ds-pager a, .ds-pager span { display: inline-grid; min-width: 40px; height: 40px; place-items: center; color: var(--paper-muted, #a3a8b6); font-size: 14px; font-weight: 700; text-decoration: none; } .ds-pager a:hover, .ds-pager a:focus-visible { color: var(--paper, #eceee8); } .ds-pager a:focus-visible { outline: 2px solid var(--accent, #8ea0ff); outline-offset: 3px; } .ds-pager a[aria-current] { background: #2645d9; color: #fff; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Repertory Programme",
+    "overview": "Every page is a listing in a printed repertory cinema programme. Two inks on newsprint: one body ink (black on light, paper on dark) plus one programme blue. Posters, stills and portraits are the only full colour on the page. Structure comes from rules, columns and type span, not from boxes, fills or depth.\n\nDensity is that of a reference listing: a running head of facts, a condensed caps title, a run-in data line, prose at reading measure, then ruled timetable rows. Rank is expressed by how many columns something spans and how heavy its rule is, not by inflating size everywhere; titles are scaled to leave the first viewport for content. The theme follows the stored choice or system preference, with dark as the token default (blue-black ground, paper ink, lighter blue); light is newsprint with black ink and a deeper blue. The masthead spot blue is identical in both.\n\nCoverage: every route is built in this world (`app/programme.css` for tokens, masthead, buttons, the film entry block and reference sections; `app/programme-pages.css` for listings, rails, people, studios, search, pager, status, loading and script rules). Home reuses the film entry block for the week's lead film, then rails. The site reads in English, Vietnamese and Japanese. Status: not reviewed by a finish reviewer since the site-wide rollout.",
+    "keyCharacteristics": [
+      "Two inks plus imagery; blue marks the masthead, active states and data labels.",
+      "Archivo condensed caps for titles and labels, Source Serif 4 only for running prose.",
+      "2px solid rules for structure, 1px hairlines between rows, 6px blue bars for section heads, status heads and the active index or tab mark.",
+      "Square corners and zero shadows everywhere; no logos.",
+      "Tabular figures site-wide.",
+      "Plain, functional copy: titles and intros say what the page does."
+    ],
+    "rules": [
+      {
+        "name": "The Two Inks Rule",
+        "body": "Nothing on the page is coloured except body ink, the programme blue, and posters, stills and portraits. No third accent, no status colours, no gradients, no logos (provider, company and suggestion logos are names in type).",
+        "section": "colors"
+      },
+      {
+        "name": "The Blue Marks Rule",
+        "body": "Blue marks what is active or what labels data. It never fills large surfaces except the masthead band, the primary button and the current pager page.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "`font-variant-numeric: tabular-nums` is set on body; every figure (years, runtimes, scores, dates, page numbers) aligns in columns.",
+        "section": "typography"
+      },
+      {
+        "name": "The Serif Is For Reading Rule",
+        "body": "Source Serif 4 appears only in running prose (synopsis, page intro, biography, reviews, status message, empty-listing note). Titles, labels, data and navigation are Archivo.",
+        "section": "typography"
+      },
+      {
+        "name": "The Script Rule",
+        "body": "Type follows the document language (`html lang`, set per locale). Under `:lang(ja)` the condensed titles (entry, page, status) drop to full width (100%), weight 800, no tracking, line-height 1.12, and smaller sizes because kana and kanji are full-width (entry clamp(30px, 4vw, 64px), long clamp(26px, 3vw, 48px), xlong clamp(24px, 2.4vw, 38px); page title clamp(28px, 3.2vw, 46px)); section heads go full width at 1.2; uppercase label tracking tightens to 0.04em. Under `:lang(vi)` titles open to line-height 1.02 and section heads to 1.08 so stacked diacritics clear the line above.",
+        "section": "typography"
+      },
+      {
+        "name": "The Plain Title Rule",
+        "body": "Titles and descriptions say what the page does, in plain functional words. No quotes, taglines or editorial flourishes; film taglines are not shown in the entry block, and genres and studios carry no blurbs.",
+        "section": "typography"
+      },
+      {
+        "name": "The Rules Not Boxes Rule",
+        "body": "Separate content with a 2px rule (structure), a 1px hairline (rows) or a 6px blue bar (section, rail and status heads; active index and tab). Do not wrap content in filled or bordered cards.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** keep every page in two inks plus imagery; mark active and labelled data in programme blue.",
+      "**Do** rank by span and rule weight: 2px rule over a group, 1px hairline between rows, 6px blue bar over a section head.",
+      "**Do** set titles in Archivo condensed caps (width 62-75%, 800-900) and running prose in Source Serif 4 at 65ch.",
+      "**Do** keep figures tabular and align label/value rows in fixed label columns.",
+      "**Do** use the one content module and its breakpoints (1420 / 1180 / 1020 / 860 / 560px) for every surface.",
+      "**Do** open every listing with the page head and reuse the film entry block for any single-film lead.",
+      "**Do** write titles and intros that say plainly what the page does, and check each title in Japanese and Vietnamese."
+    ],
+    "donts": [
+      "**Don't** use shadows, rounded corners, backdrop blur or translate-on-hover.",
+      "**Don't** introduce a third colour (status green, warm accent, gradients); certifications use the programme blue.",
+      "**Don't** show logos; providers, companies and search suggestions are set as names.",
+      "**Don't** wrap rows in cards or filled panels; release, provider, company and person groups are ruled rows.",
+      "**Don't** set titles, labels or data in the serif.",
+      "**Don't** put a dark backdrop hero with a floating poster behind the title.",
+      "**Don't** add taglines, quotes, eyebrows or editorial blurbs to page heads, entries or status panels.",
+      "**Don't** scale titles back up; the display and page-title clamps leave the first viewport for content."
+    ]
+  }
+}

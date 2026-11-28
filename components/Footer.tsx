@@ -1,27 +1,26 @@
 import Link from "next/link";
+import { getI18n } from "@/lib/i18n";
 
-export function Footer() {
+export async function Footer() {
+  const { m } = await getI18n();
   return (
     <footer className="site-footer">
       <div className="footer-main">
         <div>
-          <Link className="brand footer-brand" href="/">
-            <span className="brand-mark" aria-hidden="true">V</span>
-            <span>Veloura</span>
-          </Link>
-          <p>Stories worth the dark.</p>
+          <Link className="brand footer-brand" href="/">Veloura</Link>
         </div>
         <div className="footer-links">
-          <Link href="/genres">Genres</Link>
-          <Link href="/productions">Productions</Link>
-          <Link href="/people">People</Link>
-          <Link href="/search">Search</Link>
+          <Link href="/">{m.footer.links.movies}</Link>
+          <Link href="/tv">{m.footer.links.tv}</Link>
+          <Link href="/people">{m.footer.links.people}</Link>
+          <Link href="/awards">{m.footer.links.awards}</Link>
+          <Link href="/search">{m.footer.links.search}</Link>
           <a href="https://www.themoviedb.org" target="_blank" rel="noreferrer">TMDB</a>
         </div>
       </div>
       <div className="footer-legal">
-        <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
-        <p>Movie data and imagery © their respective owners.</p>
+        <p>{m.footer.legal}</p>
+        <p>{m.footer.rights}</p>
       </div>
     </footer>
   );

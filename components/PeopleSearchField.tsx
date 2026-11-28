@@ -1,19 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import styles from "@/app/catalog.module.css";
 
 type PeopleSearchFieldProps = {
   defaultValue: string;
+  labels: { label: string; placeholder: string; hint: string };
 };
 
-export function PeopleSearchField({ defaultValue }: PeopleSearchFieldProps) {
-  const [isReady, setIsReady] = useState(false);
+export function PeopleSearchField({ defaultValue, labels }: PeopleSearchFieldProps) {
   const [value, setValue] = useState(defaultValue);
-
-  useEffect(() => {
-    setIsReady(true);
-  }, []);
 
   useEffect(() => {
     const normalizedValue = value.trim();
@@ -33,19 +28,18 @@ export function PeopleSearchField({ defaultValue }: PeopleSearchFieldProps) {
   }, [defaultValue, value]);
 
   return (
-    <label className={styles.peopleSearchField}>
-      <span>Search performers</span>
+    <label className="filters-search">
+      <span>{labels.label}</span>
       <input
         aria-describedby="people-search-hint"
         autoComplete="off"
-        data-ready={isReady}
         name="q"
         onInput={(event) => setValue(event.currentTarget.value)}
-        placeholder="Tom Hanks, Saoirse Ronan…"
+        placeholder={labels.placeholder}
         type="search"
         value={value}
       />
-      <small id="people-search-hint">Results update automatically as you type.</small>
+      <small id="people-search-hint">{labels.hint}</small>
     </label>
   );
 }

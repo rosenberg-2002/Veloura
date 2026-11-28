@@ -1,10 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
+import { ClampText } from "@/components/ClampText";
+import { isFilmCountry } from "@/lib/countries";
+import { ExternalArrow } from "@/components/ExternalArrow";
+import { ImageViewer } from "@/components/ImageViewer";
 import { MovieEncyclopedia } from "@/components/movie/MovieEncyclopedia";
 import { StatusPanel } from "@/components/StatusPanel";
+import { getI18n, getLocale } from "@/lib/i18n";
 import { formatRuntime, imageUrl, movieYear, rating, TmdbError, tmdbFetch } from "@/lib/tmdb";
-import type { CollectionDetails, MovieDetails } from "@/lib/types";
+import type { CollectionDetails, MovieDetails, WatchProvider } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -18,35 +24,50 @@ function parseMovieId(id: string): string | null {
   return Number.isSafeInteger(numericId) ? String(numericId) : null;
 }
 
-async function getMovie(id: string) {
+// cache(): generateMetadata and the page share one fetch + JSON parse per request.
+const getMovie = cache(async (id: string) => {
+  const locale = await getLocale();
   return tmdbFetch<MovieDetails>(`/movie/${id}`, {
     append_to_response: "credits,videos,recommendations,similar,alternative_titles,external_ids,images,keywords,release_dates,reviews,translations,watch/providers",
-    include_image_language: "en,null",
+    // TMDB filters images and videos by `language`; keep English and language-less ones too.
+    include_image_language: `${locale},en,null`,
+    include_video_language: `${locale},en,null`,
   });
-}
+});
 
 async function getCollection(id: number) {
   return tmdbFetch<CollectionDetails>(`/collection/${id}`);
 }
 
+function providerNames(...groups: (WatchProvider[] | undefined)[]) {
+  return Array.from(new Set(groups.flatMap((group) => group ?? []).map((provider) => provider.provider_name))).join(" · ");
+}
+
+/** TMDB leaves untranslated text empty; fall back to the English data already in `translations`. */
+function englishFallback(movie: MovieDetails) {
+  return movie.translations?.translations.find((translation) => translation.iso_639_1 === "en")?.data;
+}
+
 export async function generateMetadata({ params }: MoviePageProps): Promise<Metadata> {
   const { id } = await params;
+  const { m } = await getI18n();
   const movieId = parseMovieId(id);
-  if (!movieId) return { title: "Movie not found" };
+  if (!movieId) return { title: m.movie.notFound };
 
   try {
     const movie = await getMovie(movieId);
     return {
       title: movie.title,
-      description: movie.overview || `Discover ${movie.title} on Veloura.`,
+      description: movie.overview || englishFallback(movie)?.overview || m.movie.metaDescription(movie.title),
     };
   } catch {
-    return { title: "Movie" };
+    return { title: m.movie.metaFallback };
   }
 }
 
 export default async function MoviePage({ params }: MoviePageProps) {
   const { id } = await params;
+  const { m, f } = await getI18n();
   const movieId = parseMovieId(id);
   if (!movieId) notFound();
 
@@ -55,81 +76,125 @@ export default async function MoviePage({ params }: MoviePageProps) {
     movie = await getMovie(movieId);
   } catch (error) {
     if (error instanceof TmdbError && error.status === 404) notFound();
-    return <main className="page-shell"><StatusPanel title="We couldn’t load this film" message="TMDB may be temporarily unavailable. Please refresh and try again." /></main>;
+    return <main className="page-shell"><StatusPanel title={m.movie.error.title} message={m.movie.error.message} /></main>;
   }
 
   const collection = movie.belongs_to_collection
     ? await getCollection(movie.belongs_to_collection.id).catch(() => null)
     : null;
-    const backdrop = imageUrl(movie.backdrop_path, "original");
-    const poster = imageUrl(movie.poster_path, "w780");
-    const trailer = movie.videos?.results.find((video) => video.site === "YouTube" && video.type === "Trailer" && video.official)
-      ?? movie.videos?.results.find((video) => video.site === "YouTube" && video.type === "Trailer");
-    const providerRegions = movie["watch/providers"]?.results ?? {};
-    const configuredRegion = process.env.TMDB_REGION?.trim().toUpperCase() || "US";
-    const preferredRegion = providerRegions[configuredRegion] ?? providerRegions.US ?? Object.values(providerRegions)[0];
-    const streamingProviders = preferredRegion
-      ? [...(preferredRegion.flatrate ?? []), ...(preferredRegion.free ?? []), ...(preferredRegion.ads ?? [])]
-      : [];
-    const paidProviders = preferredRegion
-      ? [...(preferredRegion.rent ?? []), ...(preferredRegion.buy ?? [])]
-      : [];
-    const featuredProviders = Array.from(
-      new Map((streamingProviders.length ? streamingProviders : paidProviders).map((provider) => [provider.provider_id, provider])).values(),
-    ).slice(0, 3);
-    const providerNames = featuredProviders.map((provider) => provider.provider_name).join(", ");
-    const providerAction = streamingProviders.length ? "Watch on" : "Available on";
+  const english = englishFallback(movie);
+  const overview = movie.overview || english?.overview || "";
+  const imdbId = movie.external_ids?.imdb_id || movie.imdb_id;
+  const poster = imageUrl(movie.poster_path, "w500");
+  const directors = (movie.credits?.crew ?? []).filter((person) => person.job === "Director");
+  const titleSize = movie.title.length > 40 ? "entry-title is-xlong" : movie.title.length > 18 ? "entry-title is-long" : "entry-title";
+  const trailer = movie.videos?.results.find((video) => video.site === "YouTube" && video.type === "Trailer" && video.official)
+    ?? movie.videos?.results.find((video) => video.site === "YouTube" && video.type === "Trailer");
+  const providerRegions = movie["watch/providers"]?.results ?? {};
+  const configuredRegion = process.env.TMDB_REGION?.trim().toUpperCase() || "US";
+  const regionCode = providerRegions[configuredRegion] ? configuredRegion : providerRegions.US ? "US" : Object.keys(providerRegions)[0];
+  const preferredRegion = regionCode ? providerRegions[regionCode] : undefined;
+  const watchRows = preferredRegion
+    ? [
+        { label: m.movie.stream, names: providerNames(preferredRegion.flatrate, preferredRegion.free, preferredRegion.ads) },
+        { label: m.movie.rent, names: providerNames(preferredRegion.rent) },
+        { label: m.movie.buy, names: providerNames(preferredRegion.buy) },
+      ].filter((row) => row.names)
+    : [];
+  const releaseGroups = movie.release_dates?.results ?? [];
+  const certificate = (releaseGroups.find((group) => group.iso_3166_1 === (regionCode ?? configuredRegion))
+    ?? releaseGroups.find((group) => group.iso_3166_1 === "US"))
+    ?.release_dates.find((release) => release.certification)?.certification;
+  const countryCodes = movie.production_countries.map((country) => country.iso_3166_1);
+  const genreNames = movie.genres.map((genre) => genre.name).join(" / ");
 
   return (
-      <main className="movie-detail">
-        <section className="detail-hero" style={backdrop ? { backgroundImage: `url(${backdrop})` } : undefined}>
-          <div className="detail-wash" />
-          <div className="content-shell detail-hero-inner">
-            <Link className="back-link" href="/discover">← Back to discover</Link>
-            <div className="detail-copy">
-              <p className="eyebrow light">Complete movie reference</p>
-              <h1>{movie.title}</h1>
-              {movie.tagline && <p className="tagline">“{movie.tagline}”</p>}
-              <div className="hero-meta detail-meta">
-                <span className="hero-rating"><span aria-hidden="true">★</span> {rating(movie.vote_average)}</span>
-                <span>{movieYear(movie.release_date)}</span>
-                <span>{formatRuntime(movie.runtime)}</span>
-                {movie.genres.slice(0, 3).map((genre) => <span key={genre.id}>{genre.name}</span>)}
-              </div>
-              <p className="detail-overview">{movie.overview || "No synopsis is available for this film yet."}</p>
-              <div className="hero-actions">
-                {trailer && (
-                  <a className="button button-primary" href={`https://www.youtube.com/watch?v=${trailer.key}`} target="_blank" rel="noreferrer">
-                    <span className="play-mini" aria-hidden="true" /> Watch trailer
-                  </a>
-                )}
-                <a className="button button-ghost" href={`https://www.themoviedb.org/movie/${movie.id}`} target="_blank" rel="noreferrer">View on TMDB</a>
-              </div>
-              {preferredRegion && featuredProviders.length > 0 && (
-                <div className="watch-cta-row">
-                  <span>{streamingProviders.length ? "Now streaming" : "Digital release"}</span>
-                  <div>
-                    <span className="watch-provider-names">{providerAction} {providerNames}</span>
-                    <a href={preferredRegion.link} target="_blank" rel="noreferrer">See watch options on TMDB ↗</a>
-                  </div>
-                </div>
-              )}
-            </div>
-            <div className="detail-poster">
-              {poster ? <img src={poster} alt={`${movie.title} poster`} /> : <div className="poster-placeholder"><span>{movie.title}</span></div>}
-            </div>
-          </div>
-        </section>
-
-        <div className="content-shell detail-content compact-detail-content">
-          <section className="film-facts" aria-label="Film details">
-            <div><span>Audience score</span><strong>{rating(movie.vote_average)}<small>/10</small></strong></div>
-            <div><span>Ratings</span><strong>{movie.vote_count.toLocaleString()}</strong></div>
-            <div><span>Runtime</span><strong>{formatRuntime(movie.runtime)}</strong></div>
-            <div><span>Release</span><strong>{movie.release_date || "TBA"}</strong></div>
-          </section>
+    <main className="movie-detail">
+      <header className="entry content-shell">
+        <div className="entry-running">
+          <span>No. {movie.id}{genreNames && <> · {genreNames}</>}</span>
+          {movie.release_date && <span>{m.movie.released} <time dateTime={movie.release_date}>{f.date(movie.release_date)}</time>{certificate && <> · {certificate}</>}</span>}
         </div>
-        <MovieEncyclopedia movie={movie} collection={collection} />
-      </main>
+
+        <div className="entry-grid">
+          <div className="entry-main">
+            <h1 className={titleSize}>{movie.title}</h1>
+            {movie.original_title !== movie.title && <p className="entry-original" lang={movie.original_language}>{movie.original_title}</p>}
+
+            <p className="entry-data">
+              {directors.length > 0 && (
+                <span>
+                  <abbr title={m.movie.directedBy}>{m.movie.dir}</abbr>{" "}
+                  {directors.map((person, index) => (
+                    <span key={person.credit_id ?? person.id}>{index > 0 && ", "}<Link href={`/person/${person.id}`}>{person.name}</Link></span>
+                  ))}
+                </span>
+              )}
+              {countryCodes.length > 0 && (
+                <span>
+                  {countryCodes.map((code, index) => (
+                    <span key={code}>
+                      {index > 0 && ", "}
+                      {isFilmCountry(code) ? <Link href={`/discover?country=${code}`} title={f.region(code)}>{code}</Link> : <abbr title={f.region(code)}>{code}</abbr>}
+                    </span>
+                  ))}
+                </span>
+              )}
+              <span>{movieYear(movie.release_date)}</span>
+              <span>{formatRuntime(movie.runtime, m.common)}</span>
+              {movie.original_language && <span>{f.language(movie.original_language)}</span>}
+            </p>
+
+            <ClampText className="entry-synopsis" text={overview || m.movie.noSynopsis} labels={{ more: m.common.more, less: m.common.less }} />
+
+            {watchRows.length > 0 && preferredRegion && (
+              <section className="entry-watch" aria-labelledby="entry-watch-title">
+                <p className="entry-watch-caption">
+                  <span id="entry-watch-title">{m.movie.whereToWatch} · {regionCode}</span>
+                  <a href={preferredRegion.link} target="_blank" rel="noreferrer">{m.movie.allOptions} <ExternalArrow /></a>
+                </p>
+                <dl>
+                  {watchRows.map((row) => (
+                    <div key={row.label}><dt>{row.label}</dt><dd>{row.names}</dd></div>
+                  ))}
+                </dl>
+              </section>
+            )}
+
+            <div className="entry-actions">
+              {trailer && (
+                <a className="button button-primary" href={`https://www.youtube.com/watch?v=${trailer.key}`} target="_blank" rel="noreferrer">{m.movie.trailer}</a>
+              )}
+              <a className="button button-ghost" href={`https://www.themoviedb.org/movie/${movie.id}`} target="_blank" rel="noreferrer">{m.movie.viewOnTmdb}</a>
+            </div>
+
+            <p className="entry-review">
+              <span>{m.movie.reviewOn}</span>
+              {imdbId && <a href={`https://www.imdb.com/title/${imdbId}/`} target="_blank" rel="noreferrer">IMDb <ExternalArrow /></a>}
+              {/* Rotten Tomatoes has no TMDB id mapping, so search by the English title. */}
+              <a href={`https://www.rottentomatoes.com/search?search=${encodeURIComponent(english?.title || movie.original_title || movie.title)}`} target="_blank" rel="noreferrer">Rotten Tomatoes <ExternalArrow /></a>
+              <a href={`https://letterboxd.com/tmdb/${movie.id}/`} target="_blank" rel="noreferrer">Letterboxd <ExternalArrow /></a>
+            </p>
+          </div>
+
+          <aside className="entry-side">
+            {poster
+              ? (
+                <a className="entry-poster-link" href={imageUrl(movie.poster_path, "original") ?? poster} data-viewer="posters" target="_blank" rel="noreferrer">
+                  <img className="entry-poster" src={poster} alt={movie.title} width={500} height={750} />
+                </a>
+              )
+              : <div className="entry-poster entry-poster-empty"><span>{movie.title}</span></div>}
+            <dl className="entry-score">
+              <div><dt>{m.common.score}</dt><dd>{rating(movie.vote_average)}<small>/10</small></dd></div>
+              <div><dt>{m.common.votes}</dt><dd>{f.number(movie.vote_count)}</dd></div>
+            </dl>
+          </aside>
+        </div>
+      </header>
+
+      <MovieEncyclopedia movie={movie} collection={collection} />
+      <ImageViewer labels={m.viewer} />
+    </main>
   );
 }

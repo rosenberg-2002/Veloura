@@ -265,3 +265,59 @@ export type PersonDetails = {
     profiles: PersonImage[];
   };
 };
+
+export type TvSummary = {
+  id: number;
+  name: string;
+  original_name?: string;
+  overview: string;
+  poster_path: string | null;
+  backdrop_path: string | null;
+  first_air_date?: string;
+  vote_average: number;
+  vote_count: number;
+  genre_ids?: number[];
+  origin_country?: string[];
+};
+
+export type TvPageResponse = {
+  page: number;
+  results: TvSummary[];
+  total_pages: number;
+  total_results: number;
+};
+
+export type TvSeason = {
+  id: number;
+  name: string;
+  season_number: number;
+  episode_count: number;
+  air_date: string | null;
+  poster_path: string | null;
+  overview: string;
+};
+
+export type TvDetails = TvSummary & {
+  created_by: { id: number; name: string }[];
+  episode_run_time: number[];
+  genres: Genre[];
+  homepage: string | null;
+  in_production: boolean;
+  last_air_date: string | null;
+  networks: { id: number; name: string; logo_path: string | null; origin_country: string }[];
+  number_of_episodes: number;
+  number_of_seasons: number;
+  original_language: string;
+  production_companies: ProductionCompany[];
+  seasons: TvSeason[];
+  status: string;
+  type: string;
+  credits?: { cast: CastMember[]; crew: CrewMember[] };
+  videos?: { results: Video[] };
+  images?: { backdrops: ImageAsset[]; posters: ImageAsset[] };
+  external_ids?: ExternalIds;
+  recommendations?: { results: TvSummary[] };
+  similar?: { results: TvSummary[] };
+  content_ratings?: { results: { iso_3166_1: string; rating: string }[] };
+  translations?: { translations: { iso_639_1: string; data: { name: string; overview: string } }[] };
+};

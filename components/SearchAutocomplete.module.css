@@ -1,7 +1,7 @@
 .autocomplete {
   position: relative;
   width: 100%;
-  min-width: 250px;
+  min-width: 320px;
 }
 
 .search {
@@ -34,8 +34,8 @@
   outline: 0;
   background: transparent;
   color: #fff;
-  font-family: var(--font-body);
-  font-size: 14px;
+  font-family: var(--font-ui);
+  font-size: 16px;
   font-weight: 400;
   letter-spacing: 0.01em;
 }
@@ -69,81 +69,78 @@
   transform: rotate(45deg);
 }
 
+/* Results panel: the page's own ground, a 2px rule, readable type. No shadow, no glass. */
 .panel {
   position: absolute;
   z-index: 60;
-  top: calc(100% + 10px);
+  top: calc(100% + 8px);
   right: 0;
-  width: min(460px, calc(100vw - 32px));
-  max-height: min(560px, calc(100vh - 120px));
+  width: min(560px, calc(100vw - 32px));
+  max-height: min(640px, calc(100vh - 110px));
   overflow-y: auto;
-  border: 1px solid rgba(255, 255, 255, .17);
-  border-radius: var(--radius);
-  background: rgba(14, 14, 16, .98);
-  box-shadow: 0 22px 60px rgba(0, 0, 0, .38);
-  backdrop-filter: blur(20px);
+  border: 2px solid var(--rule);
+  background: var(--ink);
+  color: var(--paper);
 }
 
 .status {
   margin: 0;
-  padding: 18px;
-  color: rgba(240, 237, 229, .7);
-  font-family: var(--font-body);
-  font-size: 12px;
+  padding: 18px 20px;
+  color: var(--paper-muted);
+  font-family: var(--font-ui);
+  font-size: 15px;
   line-height: 1.5;
 }
 
 .group {
-  padding: 9px;
+  padding: 12px 12px 8px;
 }
 
 .group + .group {
-  border-top: 1px solid rgba(255, 255, 255, .1);
+  border-top: 1px solid var(--line);
 }
 
 .group > p {
   margin: 0;
-  padding: 5px 8px 7px;
-  color: var(--accent-bright);
-  font-family: var(--font-body);
-  font-size: 9px;
-  font-weight: 760;
-  letter-spacing: .12em;
+  padding: 4px 8px 8px;
+  color: var(--accent);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
 .result {
   display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) auto;
-  gap: 10px;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 14px;
   align-items: center;
-  min-height: 48px;
-  padding: 6px 8px;
-  border-radius: var(--radius);
+  padding: 8px;
   transition: background 160ms ease;
 }
 
 .result:hover,
 .result:focus-visible {
-  background: rgba(255, 255, 255, .09);
+  background: var(--ink-soft);
   outline: none;
 }
 
 .result img,
 .fallback {
-  width: 34px;
-  height: 34px;
-  border-radius: var(--radius);
+  width: 44px;
+  height: 66px;
   object-fit: cover;
 }
 
 .fallback {
   display: grid;
   place-items: center;
-  background: linear-gradient(135deg, rgba(223, 112, 73, .88), rgba(104, 47, 37, .92));
-  color: #fff;
-  font-family: var(--font-display);
-  font-size: 17px;
+  background: var(--ink-soft);
+  color: var(--paper-muted);
+  font-family: var(--font-ui);
+  font-size: 18px;
+  font-weight: 800;
 }
 
 .resultCopy {
@@ -156,46 +153,34 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: var(--font-body);
+  font-family: var(--font-ui);
 }
 
 .resultCopy strong {
-  color: #f0ede5;
-  font-size: 12px;
-  font-weight: 700;
+  color: var(--paper);
+  font-size: 16px;
+  font-weight: 600;
 }
 
-.resultCopy small,
-.kind {
-  color: rgba(240, 237, 229, .55);
-  font-size: 10px;
-}
-
-.kind {
-  max-width: 68px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-align: right;
-  text-transform: capitalize;
-  font-family: var(--font-body);
+.resultCopy small {
+  margin-top: 3px;
+  color: var(--paper-muted);
+  font-size: 13px;
 }
 
 .allResults {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 13px 17px;
-  border-top: 1px solid rgba(255, 255, 255, .12);
-  color: #f0ede5;
-  font-family: var(--font-body);
-  font-size: 12px;
+  display: block;
+  padding: 14px 20px;
+  border-top: 2px solid var(--rule);
+  color: var(--paper);
+  font-family: var(--font-ui);
+  font-size: 14px;
   font-weight: 700;
 }
 
 .allResults:hover,
 .allResults:focus-visible {
-  color: var(--accent-bright);
+  color: var(--accent);
   outline: none;
 }
 
@@ -230,7 +215,7 @@
   .searchBox input {
     height: 40px;
     padding: 0 14px 0 38px;
-    font-size: 14px;
+    font-size: 16px;
   }
 
   .searchGlyph {
