@@ -2,52 +2,25 @@
 
 # dependencies
 /node_modules
-/.pnp
-.pnp.*
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/versions
 
-# testing and reports (local only)
+# local tooling
 /coverage
-/tests/
-/test-results/
-/playwright-report/
-/blob-report/
-/playwright-report
-playwright.config.ts
 .claude/
+AGENTS.md
 
 # next.js
 /.next/
-/.vinext/
 /out/
+next-env.d.ts
+*.tsbuildinfo
 
 # misc
 .DS_Store
 *.pem
-AGENTS.md
-
-# debug
 npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# env files: secrets stay local (Vercel holds the production values)
 .env*
-.dev.vars*
 
 # vercel
 .vercel
-
-# typescript
-next-env.d.ts
-/dist/
-/.wrangler/
-/outputs/
-/work/
-/.vite/
-*.tsbuildinfo

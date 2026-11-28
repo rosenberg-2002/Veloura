@@ -83,3 +83,10 @@ Chi phí mới cần biết:
 
 - Metrics: Median CPU < 10 ms, Errors giảm.
 - Observability: lọc `verifiedBotCategory = AI Crawler`, phải thấy status 403.
+
+## Vercel (nhánh `vercel`)
+
+- Chạy bằng Next.js thật (`next build`), không còn vinext/Wrangler.
+- Chặn bot AI chuyển sang `proxy.ts` (quy ước Next 16, trước đây là middleware).
+- `fetch(..., { next: { revalidate } })` trong `lib/tmdb.ts` giờ thật sự dùng Data Cache của Vercel, cộng thêm bộ nhớ đệm `lib/memo.ts`.
+- Biến môi trường đặt trong Vercel → Settings → Environment Variables (cùng tên như `.dev.vars`).

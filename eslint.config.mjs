@@ -9,16 +9,8 @@ const eslintConfig = defineConfig([
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
-    ".vinext/**",
-    ".vite/**",
-    ".wrangler/**",
     "out/**",
-    "build/**",
-    "dist/**",
-    "drizzle/**",
     "node_modules/**",
-    "outputs/**",
-    "work/**",
     "next-env.d.ts",
   ]),
 ]);
