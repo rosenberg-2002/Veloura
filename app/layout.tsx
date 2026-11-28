@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { getI18n } from "@/lib/i18n";
@@ -52,6 +54,9 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <Header />
         {children}
         <Footer />
+        {/* Cookieless page views and real-user Core Web Vitals, shown in the Vercel dashboard. */}
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );
