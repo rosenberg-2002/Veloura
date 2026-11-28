@@ -8,7 +8,8 @@ import { memoCache } from "./memo";
  */
 const ENDPOINT = "https://query.wikidata.org/sparql";
 const ENTITY = "http://www.wikidata.org/entity/";
-const TIMEOUT_MS = 12_000;
+const TIMEOUT_MS = 10_000;
+const MAX_ATTEMPTS = 2;
 const QID = /^Q[1-9]\d*$/;
 
 type Term = { value: string };
@@ -48,7 +49,30 @@ function sparql(query: string, format: "json" | "tsv" = "json"): Promise<Binding
   return sparqlCache(`${format}\n${query}`, () => fetchSparql(query, format));
 }
 
+/**
+ * Queries normally answer in 0.5–4.5 s from hkg1 (measured in Vercel logs), but Wikidata has short
+ * busy spells where a request hangs past the timeout. One retry rides those out; successes then
+ * sit in the data cache for a day, so a title that loaded once does not fail again.
+ */
 async function fetchSparql(query: string, format: "json" | "tsv"): Promise<Binding[]> {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await fetchSparqlOnce(query, format, attempt);
+    } catch (error) {
+      const retryable = !(error instanceof WikidataError) || error.status === 429 || error.status >= 500;
+      if (attempt >= MAX_ATTEMPTS || !retryable) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 1_000));
+    }
+  }
+}
+
+class WikidataError extends Error {
+  constructor(readonly status: number, retryAfter: string | null) {
+    super(`Wikidata returned HTTP ${status} (retry-after ${retryAfter ?? "-"}).`);
+  }
+}
+
+async function fetchSparqlOnce(query: string, format: "json" | "tsv", attempt: number): Promise<Binding[]> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
   const started = Date.now();
@@ -65,15 +89,16 @@ async function fetchSparql(query: string, format: "json" | "tsv"): Promise<Bindi
       next: { revalidate: 86_400 },
     });
     status = response.status;
-    if (!response.ok) throw new Error(`Wikidata returned HTTP ${status} (retry-after ${response.headers.get("retry-after") ?? "-"}).`);
+    if (!response.ok) throw new WikidataError(status, response.headers.get("retry-after"));
     const rows = format === "tsv"
       ? parseTsv(await response.text())
       : ((await response.json()) as { results: { bindings: Binding[] } }).results.bindings;
-    console.info(`[wikidata] ${format} ${status} ${rows.length} rows in ${Date.now() - started}ms`);
+    const elapsed = Date.now() - started;
+    if (elapsed > 3_000 || attempt > 1) console.info(`[wikidata] ${format} attempt ${attempt}: ${rows.length} rows in ${elapsed}ms`);
     return rows;
   } catch (error) {
     // Visible in Vercel runtime logs: tells a slow query apart from a block or a rate limit.
-    console.warn(`[wikidata] ${format} failed after ${Date.now() - started}ms (status ${status || "none"}): ${error instanceof Error ? error.message : error}`);
+    console.warn(`[wikidata] ${format} attempt ${attempt} failed after ${Date.now() - started}ms (status ${status || "none"}): ${error instanceof Error ? error.message : error}`);
     throw error;
   } finally {
     clearTimeout(timeout);
