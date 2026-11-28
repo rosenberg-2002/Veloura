@@ -1,6 +1,6 @@
 # Veloura
 
-Veloura is a movie discovery site: [veloura-movies.rosenberg-cinema.workers.dev](https://veloura-movies.rosenberg-cinema.workers.dev/).
+Veloura is a movie discovery site: [veloura-cine.vercel.app](https://veloura-cine.vercel.app/).
 
 Browse trending, popular, acclaimed, and now-playing films. Search by movie, person, or studio. Open a film for the full record — story, cast, crew, production companies, release dates, where to watch, videos, and artwork.
 

@@ -20,15 +20,15 @@ Depth first: each film has a single, complete reference page (the site labels it
 
 ## Operating Context
 
-- Routes: home, discover, genres, productions, people (actor/actress), person detail, movie detail, search with autocomplete.
+- Sections: Movies (home, discover, genres, productions, company pages), TV shows, People, Awards; plus film, show and person detail pages and search with autocomplete.
 - Readers move between a film, its cast and crew, and other films by the same people or studios.
-- Deployed on Cloudflare Workers Free plan at `veloura-movies.rosenberg-cinema.workers.dev`.
+- Deployed on Vercel (Hobby) at `veloura-cine.vercel.app`; every push to `master` deploys.
 
 ## Capabilities and Constraints
 
-- Stack: vinext (Next.js App Router on Vite) + React 19, deployed with wrangler to Cloudflare Workers.
+- Stack: Next.js 16 App Router + React 19 on Vercel. Award data comes from Wikidata.
 - All movie data and images come from the TMDB API. The site must show the TMDB attribution ("This product uses the TMDB API but is not endorsed or certified by TMDB").
-- Hard CPU budget: Workers Free allows 10 ms CPU per request. Server rendering must stay lean; see `docs/performance-notes.md`.
+- Keep server rendering lean: Vercel Hobby has monthly compute limits; see `docs/performance-notes.md`.
 - Required: light and dark themes with a user toggle.
 - Required: interface localized in English, Vietnamese and Japanese. TMDB can return localized titles and overviews per language; untranslated TMDB fields fall back to English.
 
