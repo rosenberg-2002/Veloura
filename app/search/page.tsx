@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { MovieCard } from "@/components/MovieCard";
 import { PageHead } from "@/components/PageHead";
@@ -10,6 +11,13 @@ import { imageUrl, tmdbFetch } from "@/lib/tmdb";
 import type { MovieSummary } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { m } = await getI18n();
+  // Result pages are thin and endless; Google asks sites not to index their own search results.
+  return { title: m.searchPage.running, robots: { index: false, follow: true } };
+}
+
 
 type SearchCategory = "all" | "movies" | "people" | "productions";
 const categoryValues: SearchCategory[] = ["all", "movies", "people", "productions"];

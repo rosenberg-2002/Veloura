@@ -10,3 +10,5 @@ Disallow: /
 User-agent: *
 Disallow: /api/
 Allow: /
+
+Sitemap: https://veloura-cine.vercel.app/sitemap.xml

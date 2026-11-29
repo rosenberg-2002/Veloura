@@ -8,6 +8,9 @@ import { ExternalArrow } from "@/components/ExternalArrow";
 import { ImageViewer } from "@/components/ImageViewer";
 import { MovieEncyclopedia } from "@/components/movie/MovieEncyclopedia";
 import { StatusPanel } from "@/components/StatusPanel";
+import { JsonLd } from "@/components/JsonLd";
+import { pageMetadata, siteUrl } from "@/lib/seo";
+import { excerpt } from "@/lib/text";
 import { getI18n, getLocale } from "@/lib/i18n";
 import { ENTRY_POSTER_SIZES, formatRuntime, imageUrl, posterSrcSet, movieYear, rating, TmdbError, tmdbFetch } from "@/lib/tmdb";
 import type { CollectionDetails, MovieDetails, WatchProvider } from "@/lib/types";
@@ -56,10 +59,16 @@ export async function generateMetadata({ params }: MoviePageProps): Promise<Meta
 
   try {
     const movie = await getMovie(movieId);
-    return {
+    const description = excerpt(movie.overview || englishFallback(movie)?.overview || m.movie.metaDescription(movie.title), 160);
+    return pageMetadata(`/movie/${movie.id}`, {
       title: movie.title,
-      description: movie.overview || englishFallback(movie)?.overview || m.movie.metaDescription(movie.title),
-    };
+      description,
+      openGraph: {
+        type: "video.movie",
+        images: movie.poster_path ? [{ url: imageUrl(movie.poster_path, "w500") ?? "", width: 500, height: 750, alt: movie.title }] : undefined,
+      },
+      twitter: { card: "summary_large_image", images: movie.backdrop_path ? [imageUrl(movie.backdrop_path, "w1280") ?? ""] : undefined },
+    });
   } catch {
     return { title: m.movie.metaFallback };
   }
@@ -67,7 +76,7 @@ export async function generateMetadata({ params }: MoviePageProps): Promise<Meta
 
 export default async function MoviePage({ params }: MoviePageProps) {
   const { id } = await params;
-  const { m, f } = await getI18n();
+  const { locale, m, f } = await getI18n();
   const movieId = parseMovieId(id);
   if (!movieId) notFound();
 
@@ -110,6 +119,21 @@ export default async function MoviePage({ params }: MoviePageProps) {
 
   return (
     <main className="movie-detail">
+      <JsonLd data={{
+        "@type": "Movie",
+        name: movie.title,
+        alternateName: movie.original_title !== movie.title ? movie.original_title : undefined,
+        url: siteUrl(`/movie/${movie.id}`, locale),
+        image: poster ?? undefined,
+        description: overview || undefined,
+        datePublished: movie.release_date || undefined,
+        duration: movie.runtime ? `PT${Math.floor(movie.runtime / 60)}H${movie.runtime % 60}M` : undefined,
+        genre: movie.genres.map((genre) => genre.name),
+        inLanguage: movie.original_language,
+        director: directors.map((person) => ({ "@type": "Person", name: person.name, url: siteUrl(`/person/${person.id}`, locale) })),
+        actor: (movie.credits?.cast ?? []).slice(0, 10).map((person) => ({ "@type": "Person", name: person.name, url: siteUrl(`/person/${person.id}`, locale) })),
+        sameAs: [imdbId && `https://www.imdb.com/title/${imdbId}/`, movie.external_ids?.wikidata_id && `https://www.wikidata.org/wiki/${movie.external_ids.wikidata_id}`, `https://www.themoviedb.org/movie/${movie.id}`].filter(Boolean),
+      }} />
       <header className="entry content-shell">
         <div className="entry-running">
           <span>No. {movie.id}{genreNames && <> · {genreNames}</>}</span>

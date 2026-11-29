@@ -1,13 +1,21 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { HERO_IMAGE_SIZES } from "@/components/AwardsHero";
 import { ClampText } from "@/components/ClampText";
 import { MovieRail } from "@/components/MovieRail";
 import { StatusPanel } from "@/components/StatusPanel";
+import { pageMetadata } from "@/lib/seo";
 import { getI18n } from "@/lib/i18n";
 import { getMoviePage, imageUrl, movieGenres, movieYear, rating, tmdbFetch } from "@/lib/tmdb";
 import type { MovieDetails, MoviePageResponse } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { m } = await getI18n();
+  return pageMetadata("/", { description: m.site.description });
+}
+
 
 type Videos = NonNullable<MovieDetails["videos"]>;
 

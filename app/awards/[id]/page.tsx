@@ -5,6 +5,7 @@ import { cache } from "react";
 import { AwardsHero } from "@/components/AwardsHero";
 import { NomineeLine } from "@/components/NomineeLine";
 import { StatusPanel } from "@/components/StatusPanel";
+import { pageMetadata } from "@/lib/seo";
 import { ceremonyOf } from "@/lib/awards";
 import { getI18n } from "@/lib/i18n";
 import { firstSearchParam, type SearchParam } from "@/lib/search-params";
@@ -25,7 +26,7 @@ export async function generateMetadata({ params, searchParams }: AwardPageProps)
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const { m } = await getI18n();
   const history = await loadHistory(id, firstSearchParam(query.decade)).catch(() => null);
-  return { title: history?.name ?? m.awards.title };
+  return pageMetadata(`/awards/${id}`, { title: history?.name ?? m.awards.title });
 }
 
 export default async function AwardPage({ params, searchParams }: AwardPageProps) {

@@ -1,11 +1,19 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { MovieRail } from "@/components/MovieRail";
 import { PageHead } from "@/components/PageHead";
 import { StatusPanel } from "@/components/StatusPanel";
+import { pageMetadata } from "@/lib/seo";
 import { getI18n } from "@/lib/i18n";
 import { getMoviePage } from "@/lib/tmdb";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { m } = await getI18n();
+  return pageMetadata("/genres", { title: m.genres.title, description: m.genres.intro });
+}
+
 
 const featuredGenreIds = [18, 28, 35, 878, 27, 16];
 

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AwardsHero } from "@/components/AwardsHero";
 import { NomineeLine } from "@/components/NomineeLine";
 import { StatusPanel } from "@/components/StatusPanel";
+import { pageMetadata } from "@/lib/seo";
 import { AWARD_IDS, CEREMONIES, shortCategoryNames } from "@/lib/awards";
 import { getI18n } from "@/lib/i18n";
 import { getFilmArt, imageUrl } from "@/lib/tmdb";
@@ -14,7 +15,7 @@ const BEST_PICTURE = "Q102427";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { m } = await getI18n();
-  return { title: m.awards.title, description: m.awards.intro };
+  return pageMetadata("/awards", { title: m.awards.title, description: m.awards.intro });
 }
 
 export default async function AwardsPage() {

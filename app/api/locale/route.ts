@@ -1,4 +1,4 @@
-import { isLocale, LOCALE_COOKIE } from "@/lib/i18n";
+import { isLocale, LOCALE_COOKIE, splitLocalePath } from "@/lib/locale";
 
 /** GET /api/locale?l=vi: stores the language and returns to the page the visitor came from. */
 export function GET(request: Request) {
@@ -11,7 +11,11 @@ export function GET(request: Request) {
   if (referer) {
     try {
       const from = new URL(referer);
-      if (from.origin === url.origin) target = from;
+      if (from.origin === url.origin) {
+        target = from;
+        // Leave /vi/... or /ja/... for the bare path, or the prefix would override the new choice.
+        target.pathname = splitLocalePath(from.pathname).path;
+      }
     } catch {
       // Malformed referer: fall back to home.
     }

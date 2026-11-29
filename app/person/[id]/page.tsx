@@ -6,6 +6,9 @@ import { ExternalArrow } from "@/components/ExternalArrow";
 import { ImageViewer } from "@/components/ImageViewer";
 import { ProgrammeIndex } from "@/components/movie/ProgrammeIndex";
 import { StatusPanel } from "@/components/StatusPanel";
+import { JsonLd } from "@/components/JsonLd";
+import { pageMetadata, siteUrl } from "@/lib/seo";
+import { excerpt } from "@/lib/text";
 import { getI18n } from "@/lib/i18n";
 import type { Messages } from "@/lib/messages";
 import { ENTRY_POSTER_SIZES, imageUrl, movieYear, posterSrcSet, rating, tmdbFetch } from "@/lib/tmdb";
@@ -100,7 +103,14 @@ export async function generateMetadata({ params }: PersonPageProps): Promise<Met
   if (!/^\d+$/.test(id)) return {};
   try {
     const person = await getPerson(id);
-    return { title: person.name, description: person.biography?.slice(0, 200) || undefined };
+    return pageMetadata(`/person/${person.id}`, {
+      title: person.name,
+      description: person.biography ? excerpt(person.biography, 160) : undefined,
+      openGraph: {
+        type: "profile",
+        images: person.profile_path ? [{ url: imageUrl(person.profile_path, "w500") ?? "", width: 500, height: 750, alt: person.name }] : undefined,
+      },
+    });
   } catch {
     return {};
   }
@@ -108,7 +118,7 @@ export async function generateMetadata({ params }: PersonPageProps): Promise<Met
 
 export default async function PersonPage({ params }: PersonPageProps) {
   const { id } = await params;
-  const { m, f } = await getI18n();
+  const { locale, m, f } = await getI18n();
   if (!/^\d+$/.test(id)) return <main className="page-shell"><StatusPanel title={m.person.invalid.title} message={m.person.invalid.message} /></main>;
   let person: PersonDetails;
   try {
@@ -135,6 +145,17 @@ export default async function PersonPage({ params }: PersonPageProps) {
 
   return (
     <main className="movie-detail">
+      <JsonLd data={{
+        "@type": "Person",
+        name: person.name,
+        url: siteUrl(`/person/${person.id}`, locale),
+        image: portrait ?? undefined,
+        description: person.biography ? excerpt(person.biography, 300) : undefined,
+        birthDate: person.birthday || undefined,
+        deathDate: person.deathday || undefined,
+        birthPlace: person.place_of_birth ? { "@type": "Place", name: person.place_of_birth } : undefined,
+        sameAs: [person.external_ids?.imdb_id && `https://www.imdb.com/name/${person.external_ids.imdb_id}/`, person.external_ids?.wikidata_id && `https://www.wikidata.org/wiki/${person.external_ids.wikidata_id}`, `https://www.themoviedb.org/person/${person.id}`].filter(Boolean),
+      }} />
       <header className="entry content-shell">
         <div className="entry-running">
           <span>No. {person.id} · {department}</span>

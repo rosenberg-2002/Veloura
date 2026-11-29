@@ -1,13 +1,21 @@
+import type { Metadata } from "next";
 import { MovieCard } from "@/components/MovieCard";
 import { PageHead } from "@/components/PageHead";
 import { Pager } from "@/components/Pager";
 import { StatusPanel } from "@/components/StatusPanel";
 import { FILM_COUNTRIES, isFilmCountry } from "@/lib/countries";
+import { pageMetadata } from "@/lib/seo";
 import { getI18n } from "@/lib/i18n";
 import { firstSearchParam, parsePageParam, type SearchParam } from "@/lib/search-params";
 import { getMoviePage } from "@/lib/tmdb";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { m } = await getI18n();
+  return pageMetadata("/discover", { title: m.discover.title, description: m.discover.intro });
+}
+
 
 type DiscoverProps = {
   searchParams: Promise<{ genre?: SearchParam; country?: SearchParam; sort?: SearchParam; page?: SearchParam }>;

@@ -9,6 +9,9 @@ import { MovieRail } from "@/components/MovieRail";
 import { tvAsCard } from "@/components/MovieCard";
 import { ProgrammeIndex } from "@/components/movie/ProgrammeIndex";
 import { StatusPanel } from "@/components/StatusPanel";
+import { JsonLd } from "@/components/JsonLd";
+import { pageMetadata, siteUrl } from "@/lib/seo";
+import { excerpt } from "@/lib/text";
 import { TitleAwards, TitleAwardsLoading } from "@/components/TitleAwards";
 import { isFilmCountry } from "@/lib/countries";
 import { getI18n, getLocale } from "@/lib/i18n";
@@ -44,7 +47,16 @@ export async function generateMetadata({ params }: TvPageProps): Promise<Metadat
   if (!showId) return { title: m.tv.notFound };
   try {
     const show = await getShow(showId);
-    return { title: show.name, description: show.overview || englishFallback(show)?.overview || m.tv.metaDescription(show.name) };
+    const description = excerpt(show.overview || englishFallback(show)?.overview || m.tv.metaDescription(show.name), 160);
+    return pageMetadata(`/tv/${show.id}`, {
+      title: show.name,
+      description,
+      openGraph: {
+        type: "video.tv_show",
+        images: show.poster_path ? [{ url: imageUrl(show.poster_path, "w500") ?? "", width: 500, height: 750, alt: show.name }] : undefined,
+      },
+      twitter: { card: "summary_large_image", images: show.backdrop_path ? [imageUrl(show.backdrop_path, "w1280") ?? ""] : undefined },
+    });
   } catch {
     return { title: m.tv.metaFallback };
   }
@@ -74,7 +86,7 @@ function Gallery({ title, images, group, size, visible, more }: { title: string;
 
 export default async function TvShowPage({ params }: TvPageProps) {
   const { id } = await params;
-  const { m, f } = await getI18n();
+  const { locale, m, f } = await getI18n();
   const showId = parseId(id);
   if (!showId) notFound();
 
@@ -107,6 +119,22 @@ export default async function TvShowPage({ params }: TvPageProps) {
 
   return (
     <main className="movie-detail">
+      <JsonLd data={{
+        "@type": "TVSeries",
+        name: show.name,
+        alternateName: show.original_name && show.original_name !== show.name ? show.original_name : undefined,
+        url: siteUrl(`/tv/${show.id}`, locale),
+        image: poster ?? undefined,
+        description: overview || undefined,
+        startDate: show.first_air_date || undefined,
+        endDate: ended ? show.last_air_date || undefined : undefined,
+        numberOfSeasons: show.number_of_seasons,
+        numberOfEpisodes: show.number_of_episodes,
+        genre: show.genres.map((genre) => genre.name),
+        creator: show.created_by.map((person) => ({ "@type": "Person", name: person.name, url: siteUrl(`/person/${person.id}`, locale) })),
+        actor: cast.slice(0, 10).map((person) => ({ "@type": "Person", name: person.name, url: siteUrl(`/person/${person.id}`, locale) })),
+        sameAs: [imdbId && `https://www.imdb.com/title/${imdbId}/`, wikidataId && `https://www.wikidata.org/wiki/${wikidataId}`, `https://www.themoviedb.org/tv/${show.id}`].filter(Boolean),
+      }} />
       <header className="entry content-shell">
         <div className="entry-running">
           <span>No. {show.id}{genreNames && <> · {genreNames}</>}</span>

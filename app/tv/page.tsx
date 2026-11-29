@@ -3,6 +3,7 @@ import { MovieCard, tvAsCard } from "@/components/MovieCard";
 import { PageHead } from "@/components/PageHead";
 import { Pager } from "@/components/Pager";
 import { StatusPanel } from "@/components/StatusPanel";
+import { pageMetadata } from "@/lib/seo";
 import { FILM_COUNTRIES, isFilmCountry } from "@/lib/countries";
 import { getI18n } from "@/lib/i18n";
 import { firstSearchParam, parsePageParam, type SearchParam } from "@/lib/search-params";
@@ -21,7 +22,7 @@ const TV_GENRES = [10759, 16, 35, 80, 99, 18, 10751, 10762, 9648, 10763, 10764, 
 
 export async function generateMetadata(): Promise<Metadata> {
   const { m } = await getI18n();
-  return { title: m.tv.title, description: m.tv.intro };
+  return pageMetadata("/tv", { title: m.tv.title, description: m.tv.intro });
 }
 
 export default async function TvListPage({ searchParams }: TvListProps) {

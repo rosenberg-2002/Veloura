@@ -1,12 +1,20 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHead } from "@/components/PageHead";
 import { PeopleSearchField } from "@/components/PeopleSearchField";
+import { pageMetadata } from "@/lib/seo";
 import { getI18n } from "@/lib/i18n";
 import { firstSearchParam, type SearchParam } from "@/lib/search-params";
 import { imageUrl, movieYear, tmdbFetch } from "@/lib/tmdb";
 import type { MovieSummary } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { m } = await getI18n();
+  return pageMetadata("/people", { title: m.people.title, description: m.people.intro });
+}
+
 
 type KnownForMovie = MovieSummary & { media_type: "movie" };
 

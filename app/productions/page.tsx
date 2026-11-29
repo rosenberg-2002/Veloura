@@ -1,14 +1,22 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ExternalArrow } from "@/components/ExternalArrow";
 import { PageHead } from "@/components/PageHead";
 import { Pager } from "@/components/Pager";
 import { StatusPanel } from "@/components/StatusPanel";
+import { pageMetadata } from "@/lib/seo";
 import { getI18n } from "@/lib/i18n";
 import { PRODUCTION_CATALOG } from "@/lib/production-catalog";
 import { firstSearchParam, type SearchParam } from "@/lib/search-params";
 import { getMoviePage, imageUrl, movieYear, rating, tmdbFetch } from "@/lib/tmdb";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { m } = await getI18n();
+  return pageMetadata("/productions", { title: m.productions.title, description: m.productions.intro });
+}
+
 const COMPANIES_PER_PAGE = 10;
 const FILMS_PER_STUDIO = 6;
 

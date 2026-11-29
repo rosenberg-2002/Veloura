@@ -8,6 +8,8 @@ import { MovieCard } from "@/components/MovieCard";
 import { PageHead } from "@/components/PageHead";
 import { Pager } from "@/components/Pager";
 import { StatusPanel } from "@/components/StatusPanel";
+import { pageMetadata } from "@/lib/seo";
+import { excerpt } from "@/lib/text";
 import { getI18n } from "@/lib/i18n";
 import { firstSearchParam, parsePageParam, type SearchParam } from "@/lib/search-params";
 import { getMoviePage, imageUrl, TmdbError, tmdbFetch } from "@/lib/tmdb";
@@ -48,7 +50,7 @@ export async function generateMetadata({ params }: CompanyPageProps): Promise<Me
   if (!/^[1-9]\d*$/.test(id)) return {};
   try {
     const company = await getCompany(id);
-    return { title: company.name, description: company.description || undefined };
+    return pageMetadata(`/company/${company.id}`, { title: company.name, description: company.description ? excerpt(company.description, 160) : undefined });
   } catch {
     return {};
   }

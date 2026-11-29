@@ -1,11 +1,9 @@
 import { cookies, headers } from "next/headers";
 import { cache } from "react";
-import { isLocale, localeFromAcceptLanguage, type Locale } from "./locale";
+import { isLocale, LOCALE_COOKIE, LOCALE_HEADER, localeFromAcceptLanguage, type Locale } from "./locale";
 import { messages } from "./messages";
 
-export { isLocale, LOCALES, type Locale } from "./locale";
-
-export const LOCALE_COOKIE = "veloura-locale";
+export { isLocale, LOCALE_COOKIE, LOCALES, type Locale } from "./locale";
 export const LOCALE_NAMES: Record<Locale, string> = { en: "English", vi: "Tiếng Việt", ja: "日本語" };
 
 /** BCP 47 tags used for Intl formatting and as TMDB's `language` parameter. */
@@ -42,6 +40,9 @@ const formats = { en: buildFormats("en"), vi: buildFormats("vi"), ja: buildForma
 export type Formats = ReturnType<typeof buildFormats>;
 
 export const getLocale = cache(async (): Promise<Locale> => {
+  // A language prefix in the URL (/vi/..., /ja/...) wins, so each language has its own indexable URL.
+  const prefixed = (await headers()).get(LOCALE_HEADER);
+  if (isLocale(prefixed)) return prefixed;
   const saved = (await cookies()).get(LOCALE_COOKIE)?.value;
   if (isLocale(saved)) return saved;
   return localeFromAcceptLanguage((await headers()).get("accept-language"));

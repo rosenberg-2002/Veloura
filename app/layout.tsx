@@ -5,6 +5,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { getI18n } from "@/lib/i18n";
+import { SITE_URL } from "@/lib/seo";
 import "./globals.css";
 import "./theme.css";
 import "./programme.css";
@@ -34,6 +35,7 @@ const themeScript = `
 export async function generateMetadata(): Promise<Metadata> {
   const { m } = await getI18n();
   return {
+    metadataBase: new URL(SITE_URL),
     title: { default: "Veloura", template: "%s · Veloura" },
     description: m.site.description,
     icons: {
